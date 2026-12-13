@@ -7,10 +7,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { GlobeMethods } from "react-globe.gl";
 import { MeshPhongMaterial } from "three";
 import type { CountrySummary } from "../api";
-import { BAND_COLORS } from "../colors";
+import { BAND_COLORS, GLOBE_NO_DATA } from "../colors";
 
 // A plain deep-blue sea; the coloured countries sit on top of it.
-const oceanMaterial = new MeshPhongMaterial({ color: "#10203a", shininess: 8 });
+const oceanMaterial = new MeshPhongMaterial({ color: "#0e1a2c", shininess: 6 });
 
 interface Feature {
   properties: { iso2: string; name: string };
@@ -33,7 +33,7 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
 
   // Load the country shapes once.
   useEffect(() => {
-    fetch("/world.geojson").then((r) => r.json()).then((d) => setFeatures(d.features));
+    fetch(`${import.meta.env.BASE_URL}world.geojson`).then((r) => r.json()).then((d) => setFeatures(d.features));
   }, []);
 
   // Keep the globe the same size as its box when the window changes size.
@@ -54,14 +54,25 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
     controls.autoRotateSpeed = 0.35;
   }, [selected, features]);
 
+  // On small screens the camera sits further back, so the whole globe fits.
+  const narrow = size.width < 640;
+
+  // Start facing the busiest part of the world.
+  useEffect(() => {
+    if (features.length) globeRef.current?.pointOfView({ lat: 22, lng: 15, altitude: narrow ? 2.7 : 2.1 });
+  }, [features.length]);
+
   // Fly to the chosen country.
   useEffect(() => {
     const c = selected && countries.get(selected);
-    if (c) globeRef.current?.pointOfView({ lat: c.lat, lng: c.lng, altitude: 1.8 }, 1200);
-  }, [selected, countries]);
+    if (c) globeRef.current?.pointOfView({ lat: c.lat, lng: c.lng, altitude: narrow ? 2.2 : 1.7 }, 1100);
+  }, [selected, countries, narrow]);
 
   const colourOf = useMemo(
-    () => (f: Feature) => BAND_COLORS[countries.get(f.properties.iso2)?.band ?? "Not enough data"],
+    () => (f: Feature) => {
+      const band = countries.get(f.properties.iso2)?.band ?? "Not enough data";
+      return band === "Not enough data" ? GLOBE_NO_DATA : BAND_COLORS[band];
+    },
     [countries],
   );
 
@@ -74,30 +85,31 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
         backgroundColor="rgba(0,0,0,0)"
         globeMaterial={oceanMaterial}
         showAtmosphere
-        atmosphereColor="#6aa8ff"
-        atmosphereAltitude={0.18}
+        atmosphereColor="#3d6fd6"
+        atmosphereAltitude={0.16}
         polygonsData={features}
         polygonCapColor={(f) => colourOf(f as Feature)}
-        polygonSideColor={() => "rgba(20, 30, 45, 0.6)"}
-        polygonStrokeColor={() => "#0b1220"}
+        polygonSideColor={() => "rgba(8, 12, 20, 0.7)"}
+        polygonStrokeColor={() => "rgba(8, 12, 20, 0.9)"}
         // Lift the hovered and selected country a little so it stands out.
         polygonAltitude={(f) => {
           const code = (f as Feature).properties.iso2;
-          return code === selected ? 0.06 : code === hovered ? 0.03 : 0.01;
+          return code === selected ? 0.05 : code === hovered ? 0.025 : 0.008;
         }}
         polygonsTransitionDuration={250}
         polygonLabel={(f) => {
           const c = countries.get((f as Feature).properties.iso2);
           if (!c) return "";
-          const score = c.score === null ? "Not enough data" : `${c.score} / 100, ${c.band}`;
-          return `<div class="globe-tip"><span class="fi fi-${c.flag}"></span> <b>${c.name}</b><br/>${score}</div>`;
+          const score = c.score === null ? "Not enough data" : `<b>${c.score}</b> ${c.band}`;
+          return `<div class="globe-tip"><div class="globe-tip-name"><span class="fi fi-${c.flag}"></span> ${c.name}</div>`
+            + `<div class="globe-tip-score"><span class="level-dot" style="background:${BAND_COLORS[c.band]}"></span>${score}</div></div>`;
         }}
         onPolygonHover={(f) => setHovered(f ? (f as Feature).properties.iso2 : null)}
         onPolygonClick={(f) => onSelect((f as Feature).properties.iso2)}
         ringsData={rings}
         ringLat="lat"
         ringLng="lng"
-        ringColor={() => (t: number) => `rgba(255, 220, 150, ${1 - t})`}
+        ringColor={() => (t: number) => `rgba(255, 190, 120, ${0.9 * (1 - t)})`}
         ringMaxRadius={(r) => 2 + (r as { rating: number }).rating}
         ringPropagationSpeed={1.5}
         ringRepeatPeriod={1600}

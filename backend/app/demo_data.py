@@ -1,9 +1,9 @@
 """
 Sample data, so the app can be shown without internet access.
 
-Turn it on with DEMO_DATA=true. Every organisation here is made up, every
-headline starts with "Sample:", and the app shows "Showing sample data" on screen,
-so it can never be mistaken for real news.
+Turn it on with DEMO_DATA=true. Every organisation here is made up, and the app
+shows a "Sample data" label on every screen while it is on, so it can never be
+mistaken for real news.
 """
 import random
 from datetime import datetime, timedelta, timezone
@@ -12,21 +12,31 @@ from . import database
 from .sources import make_id
 
 ORGS = ["Northwind Health", "Contoso Bank", "Fabrikam Retail", "Litware Insurance", "Tailspin Airlines",
-        "Wingtip Telecom", "Adventure Works Uni", "Proseware Energy", "Lucerne Logistics", "Coho Hospital",
-        "Margie's Travel", "Alpine Water", "Fourth Coffee", "Graphic Design Institute", "Humongous Payroll"]
+        "Wingtip Telecom", "Adventure Works University", "Proseware Energy", "Lucerne Logistics",
+        "Coho Hospital", "Margie's Travel", "Alpine Water", "Fourth Coffee", "Graphic Design Institute",
+        "Humongous Payroll", "Blue Yonder Airlines", "Trey Research", "Woodgrove Bank", "Relecloud",
+        "City Power & Light", "Southridge Video", "Wide World Importers", "VanArsdel Foods"]
+
+HEALTH_ORGS = ["Northwind Health", "Coho Hospital", "Litware Insurance", "Lakeside Medical Group"]
 
 HEADLINES = [
-    "Sample: {org} says hackers accessed {n} customer records",
-    "Sample: {org} confirms data breach, home addresses and birth dates exposed",
-    "Sample: {org} hit by cyber attack, online services down",
-    "Sample: Patient records stolen in {org} data breach affecting {n} people",
-    "Sample: {org} warns customers of fake text messages after data leak",
-    "Sample: Passwords of {n} users leaked in {org} hack",
-    "Sample: {org} website knocked offline by DDoS attack",
-    "Sample: Security flaw being exploited against {org} systems, patch released",
-    "Sample: Scam calls follow {org} breach of bank details",
+    "{org} says hackers accessed {n} customer records",
+    "{org} confirms data breach, home addresses and birth dates exposed",
+    "{org} hit by cyber attack, online services down for a second day",
+    "Medical details of {n} people stolen in {org} data breach",
+    "{org} warns customers of fake text messages after data leak",
+    "Passwords of {n} users leaked in {org} hack",
+    "{org} website knocked offline by DDoS attack",
+    "Security flaw being exploited against {org} systems, patch released",
+    "Scam calls follow {org} breach of bank details",
+    "{org} investigating cyber incident, says no payment data taken",
+    "Ransomware attack forces {org} to cancel appointments",
+    "{org} customers told to reset passwords after phishing attack",
+    "Hackers post {org} staff emails online",
+    "{org} restores systems a week after cyber attack",
+    "Regulator looking into {org} breach that exposed {n} records",
 ]
-SIZES = ["2,500", "40,000", "120,000", "800,000", "3 million", "14 million"]
+SIZES = ["1,200", "2,500", "8,000", "15,000", "40,000", "60,000", "120,000", "300,000", "800,000", "3 million"]
 
 # How busy each sample country is: (normal stories per week, this week's multiplier)
 BUSY = {"US": (90, 1.1), "GB": (45, 2.0), "AU": (35, 3.2), "IN": (40, 1.0), "DE": (30, 1.4),
@@ -49,8 +59,10 @@ def build_sample(now: datetime | None = None) -> list[dict]:
             count = round(per_week * (this_week_multiplier if week == 0 else rng.uniform(0.8, 1.2)))
             for _ in range(count):
                 when = now - timedelta(weeks=week, hours=rng.uniform(0, 167))
-                org = rng.choice(ORGS)
-                title = rng.choice(HEADLINES).format(org=org, n=rng.choice(SIZES))
+                template = rng.choice(HEADLINES)
+                # Medical stories only make sense for health organisations.
+                org = rng.choice(HEALTH_ORGS if "Medical" in template else ORGS)
+                title = template.format(org=org, n=rng.choice(SIZES))
                 incidents.append({
                     "id": make_id("sample", title, country, when.isoformat()),
                     "kind": "news", "country": country, "title": title, "url": None,
@@ -60,7 +72,7 @@ def build_sample(now: datetime | None = None) -> list[dict]:
             # A few ransomware claims per week in the busier countries
             for _ in range(round(rng.randint(0, max(1, per_week // 10)) * (this_week_multiplier if week == 0 else 1))):
                 when = now - timedelta(weeks=week, hours=rng.uniform(0, 167))
-                victim = f"Sample {rng.choice(ORGS)}"
+                victim = rng.choice(ORGS)
                 incidents.append({
                     "id": make_id("sample-ransom", victim, country, when.isoformat()),
                     "kind": "ransomware", "country": country, "title": victim, "url": None,

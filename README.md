@@ -36,8 +36,7 @@ news, which takes about a minute. The server's own docs are at http://localhost:
 DEMO_DATA=true uvicorn app.main:app --reload          # Windows PowerShell: $env:DEMO_DATA="true"; uvicorn app.main:app --reload
 ```
 
-The sample uses made-up organisations, every headline starts with "Sample:", and the page shows
-"Showing sample data, not real news" at the bottom.
+The sample uses made-up organisations, and the page shows a "Sample data" label the whole time.
 
 ### 2. Start the web app (in a second terminal)
 
@@ -131,17 +130,33 @@ Example: 14 million records with addresses and birth dates, online shopping down
 ### No jargon for users
 
 Users see "Data held for ransom", not "ransomware"; "Fake emails or texts", not "phishing";
-"Website flooded offline", not "DDoS". Technical details stay in an optional "Technical details" fold.
-Every attack card answers: **What happened? Does it affect me? What to do?**
-Claims by criminal groups are always labelled **"Unconfirmed claim"**.
+"Website flooded offline", not "DDoS". Every story answers: **What happened? Who's affected? What can I do?**
+Claims by criminal groups are always labelled **"Unconfirmed"**.
 
-### Good UI/UX basics we followed
+### How the screens are laid out
 
-- One main action per card ("See what to do").
-- Calm colours, always paired with a word (Low, High...), so colour-blind users can read them.
-- Text at least 16px, keyboard-friendly search (arrow keys, Enter, Escape).
-- "Updated 4 min ago" for every source, and a clear message when a source is having trouble.
-- A **list view** for phones without 3D graphics, and for screen-reader users.
+The app works like a news app with a globe behind it. The panel shows **one thing at a time**:
+
+1. **World**: "Top stories" from the last 2 days (at most 2 per country, so one busy country can't fill it),
+   and a "Countries" tab ranked by score.
+2. **A country**: opens on its **news**, sortable by **Top** (worst first), **Latest** or **Most reported**.
+   A second tab, "Score", explains the number and how it was worked out.
+3. **A story**: how bad it is and why, what happened, who's affected, what you can do, and the source.
+
+Each screen has its own address (`#/JP`, `#/JP/story/<id>`), so the phone's back button and shared links work.
+On phones the panel is a sheet at the bottom that slides up when you open something.
+
+### UI/UX rules we followed (Nielsen's heuristics and basic design principles)
+
+- **Show only what's needed now** (progressive disclosure): headlines first, details one tap away.
+- **Show what the system is doing**: "Updated 4 min ago", loading placeholders, a clear message if the server is unreachable.
+- **Speak the user's language**: no jargon; "Unconfirmed" instead of "ransomware leak site claim".
+- **User in control**: a Back button on every screen, Escape steps back, the phone's back button works.
+- **Consistency**: one set of colours, sizes and pills used everywhere; colours always come with a word,
+  so colour-blind users can read them.
+- **Recognition over recall**: flags next to names, the search box suggests as you type.
+- **Shortcuts for regular users**: press `/` to search, arrow keys and Enter in the results.
+- **Works without 3D**: a list view for devices that can't draw the globe, and for screen readers.
 
 ---
 
@@ -162,16 +177,20 @@ backend/
   tests/test_rules.py tests for the rating, country matching, cleaning and scoring
 frontend/
   src/
-    App.tsx           the page layout and the 1-minute refresh
+    App.tsx           the page layout, the page addresses and the 1-minute refresh
     api.ts            calls to the Python server
     components/
-      Globe.tsx       the 3D globe (react-globe.gl)
+      TopBar.tsx         name, search, "updated X min ago", globe/list switch
+      Globe.tsx          the 3D globe (react-globe.gl)
       CountrySearch.tsx  search with flags (Fuse.js)
-      CountryPanel.tsx   one country's score, why, and attacks
-      WorldPanel.tsx     the overview before you pick a country
-      AttackCard.tsx     one attack: rating, what happened, what to do
-      FreshnessStrip.tsx "updated X min ago" for each source
-      RankedList.tsx     list view instead of the globe
+      WorldView.tsx      top stories and the country ranking
+      CountryView.tsx    one country: its news (with sorting) and its score
+      StoryRow.tsx       one line in a list of stories
+      StoryView.tsx      one full story: what happened, who's affected, what to do
+      Severity.tsx       the 1 to 5 meter, the score pill, loading placeholders
+      CountryTable.tsx   list view instead of the globe
+      AboutDialog.tsx    "How it works"
+      Legend.tsx, icons.tsx
   public/world.geojson  country shapes (Natural Earth, public domain)
 scripts/build_countries.py   makes countries.json and world.geojson from the Natural Earth map
 ```

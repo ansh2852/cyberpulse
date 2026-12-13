@@ -18,7 +18,8 @@ export interface CountrySummary {
   ransomware_this_week?: number;
 }
 
-export interface AttackCard {
+// One news story or criminal claim, already written in plain words by the server.
+export interface Story {
   id: string;
   country: string;
   headline: string;
@@ -32,6 +33,7 @@ export interface AttackCard {
   does_it_affect_me: string;
   what_to_do: string[];
   reported_by: number;
+  source_label: string;
   published_at: string;
   is_sample: boolean;
   details: { source: string; link: string | null; notes: string };
@@ -43,14 +45,14 @@ export interface CountryDetail extends CountrySummary {
   ransomware_part: number | null;
   news_normal_week: number;
   ransomware_normal_week: number;
-  attacks: AttackCard[];
-  claims: AttackCard[];
+  stories: Story[];
+  story_count: number;
   caveats: string[];
 }
 
 export interface WorldOverview {
   busiest: CountrySummary[];
-  worst_recent: AttackCard[];
+  top_stories: Story[];
   rings: { iso2: string; lat: number; lng: number; rating: number }[];
   countries_with_data: number;
 }
@@ -67,21 +69,50 @@ async function get<T>(path: string): Promise<T> {
   return response.json();
 }
 
-export const api = {
-  countries: () => get<CountrySummary[]>("/api/countries"),
-  country: (iso2: string) => get<CountryDetail>(`/api/countries/${iso2}`),
-  world: () => get<WorldOverview>("/api/world"),
-  status: () => get<Status>("/api/status"),
-};
+// Static demo: a version with no Python server, for sharing a link to open on a phone.
+// It reads one saved file of sample answers (made by scripts/export_demo_snapshot.py).
+const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === "true";
 
-// "4 minutes ago", "2 hours ago"
+interface Snapshot {
+  countries: CountrySummary[];
+  world: WorldOverview;
+  status: Status;
+  details: Record<string, CountryDetail>;
+}
+let snapshot: Promise<Snapshot> | null = null;
+function fromSnapshot<T>(pick: (s: Snapshot) => T): Promise<T> {
+  snapshot ??= get<Snapshot>(`${import.meta.env.BASE_URL}snapshot.json`);
+  return snapshot.then(pick);
+}
+
+export const api = STATIC_DEMO
+  ? {
+      countries: () => fromSnapshot((s) => s.countries),
+      country: (iso2: string) => fromSnapshot((s) => s.details[iso2]),
+      world: () => fromSnapshot((s) => s.world),
+      status: () => fromSnapshot((s) => s.status),
+    }
+  : {
+      countries: () => get<CountrySummary[]>("/api/countries"),
+      country: (iso2: string) => get<CountryDetail>(`/api/countries/${iso2}`),
+      world: () => get<WorldOverview>("/api/world"),
+      status: () => get<Status>("/api/status"),
+    };
+
+// "4 min ago", "2h ago", "3d ago": short enough for a list row.
 export function timeAgo(iso: string | null): string {
   if (!iso) return "not yet";
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes} min ago`;
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.round(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
+}
+
+// "13 Dec, 4:05 pm" in the reader's own time zone, for the full story view.
+export function fullTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
+  });
 }

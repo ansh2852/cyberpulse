@@ -7,8 +7,8 @@ The web server (FastAPI). It does two jobs:
 
    GET /api/status               when each source last updated
    GET /api/countries            every country's score, for colouring the globe
-   GET /api/countries/{code}     one country's card: score, why, recent attacks
-   GET /api/world                the overview panel: busiest countries, worst recent attacks
+   GET /api/countries/{code}     one country: score, why, and its news from the last 7 days
+   GET /api/world                the overview: top stories from the last 2 days, busiest countries
 
 Run it with:  uvicorn app.main:app --reload     (from the backend folder)
 Interactive docs appear at http://localhost:8000/docs
@@ -101,6 +101,15 @@ def flag_code(iso2: str) -> str:
     return iso2.lower()
 
 
+def source_label(incident: dict) -> str:
+    """Where a story came from, said simply: a news site's name, or the leak-site tracker."""
+    if incident.get("is_sample"):
+        return "Sample data"
+    if incident["kind"] == "ransomware":
+        return "Criminal group's leak site"
+    return incident.get("source") or "News report"
+
+
 def attack_card(incident: dict) -> dict:
     """Everything the web app shows for one attack, in plain words."""
     text = f"{incident['title']} {incident.get('details') or ''}"
@@ -119,6 +128,7 @@ def attack_card(incident: dict) -> dict:
         "does_it_affect_me": plain_english.does_it_affect_me(incident, rating),
         "what_to_do": plain_english.what_to_do(incident, rating),
         "reported_by": incident.get("source_count") or 1,
+        "source_label": source_label(incident),
         "published_at": incident["published_at"],
         "is_sample": bool(incident.get("is_sample")),
         # Only shown inside the optional "details" fold.
@@ -162,36 +172,49 @@ def country_detail(iso2: str):
     week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     recent = database.incidents_since(week_ago, country["iso2"])
     cards = [attack_card(i) for i in recent]
-    news = [c for c in cards if not c["is_claim"]]
-    claims = [c for c in cards if c["is_claim"]]
-    # Worst first, then newest.
-    news.sort(key=lambda c: (c["rating"], c["published_at"]), reverse=True)
+    # Worst first, then newest. The web app can re-sort them (top, latest, most reported).
+    cards.sort(key=lambda c: (c["rating"], c["published_at"]), reverse=True)
     return {
         "iso2": country["iso2"], "name": country["name"], "flag": flag_code(country["iso2"]),
         **score,
         "score_in_words": plain_english.score_in_words(score.get("score"), score.get("enough_data", False)),
-        "attacks": news[:10],
-        "claims": claims[:5],
+        "stories": cards[:60],
+        "story_count": len(cards),
         "caveats": plain_english.CAVEATS,
     }
+
+
+def top_stories(cards: list[dict], limit: int = 20, per_country: int = 2) -> list[dict]:
+    """The best stories, but no more than two from one country, so one busy week can't fill the list."""
+    picked, per = [], {}
+    for card in cards:
+        if per.get(card["country"], 0) < per_country:
+            picked.append(card)
+            per[card["country"]] = per.get(card["country"], 0) + 1
+        if len(picked) == limit:
+            break
+    return picked
 
 
 @app.get("/api/world")
 def world():
     scores = current_scores()
     ranked = sorted((c for c in countries() if c["score"] is not None), key=lambda c: c["score"], reverse=True)
-    day_ago = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
-    cards = [attack_card(i) for i in database.incidents_since(day_ago)]
-    cards.sort(key=lambda c: (c["rating"], c["published_at"]), reverse=True)
+    now = datetime.now(timezone.utc)
+    recent = database.incidents_since((now - timedelta(days=2)).isoformat())
+    cards = [attack_card(i) for i in recent]
+    # Top stories: confirmed news first, worst first, then the ones most sites are covering.
+    cards.sort(key=lambda c: (not c["is_claim"], c["rating"], c["reported_by"], c["published_at"]), reverse=True)
     # One dot per country with an attack in the last 24 hours, for the pulsing rings on the globe.
+    day_ago = (now - timedelta(days=1)).isoformat()
     rings = {}
-    for card in cards:
+    for card in (c for c in cards if c["published_at"] >= day_ago):
         c = by_iso2().get(card["country"])
         if c and c["iso2"] not in rings:
             rings[c["iso2"]] = {"iso2": c["iso2"], "lat": c["lat"], "lng": c["lng"], "rating": card["rating"]}
     return {
         "busiest": ranked[:5],
-        "worst_recent": cards[:6],
+        "top_stories": top_stories(cards),
         "rings": list(rings.values()),
         "countries_with_data": sum(1 for s in scores.values() if s["enough_data"]),
     }
