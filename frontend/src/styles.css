@@ -1,0 +1,119 @@
+/* Calm dark theme. Text is at least 16px, and colours meet WCAG AA contrast. */
+:root {
+  --bg: #0b1220;
+  --panel: #131c2e;
+  --panel-2: #1a2540;
+  --text: #e8edf6;
+  --muted: #a3b0c6;
+  --accent: #7cb7ff;
+  --border: #263352;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  color: var(--text);
+  background: radial-gradient(circle at 30% 20%, #15213a 0%, var(--bg) 60%);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+header {
+  display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border); flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 0.6rem; margin-right: auto; }
+.logo { font-size: 1.8rem; color: var(--accent); }
+h1 { font-size: 1.3rem; margin: 0; letter-spacing: 0.02em; }
+.brand p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.view-toggle { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.8rem; }
+
+.search { position: relative; width: min(380px, 100%); }
+.search input {
+  width: 100%; padding: 0.7rem 1rem; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--panel); color: var(--text); font-size: 1rem;
+}
+.search-results {
+  position: absolute; z-index: 10; top: 110%; left: 0; right: 0; margin: 0; padding: 0.3rem;
+  list-style: none; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+.search-results li { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.6rem; border-radius: 8px; cursor: pointer; }
+.search-results li.active { background: var(--panel-2); }
+.search-name { flex: 1; text-align: left; }
+.fi { border-radius: 2px; font-size: 1.1em; }
+.pill { font-size: 0.8rem; font-weight: 600; color: #0b1220; padding: 0.15rem 0.5rem; border-radius: 999px; white-space: nowrap; }
+
+.banner { background: #3a2a10; color: #ffd99a; padding: 0.6rem 1.25rem; }
+
+main { flex: 1; display: flex; min-height: 0; }
+.map-area { flex: 1; position: relative; min-width: 0; }
+.globe-box { position: absolute; inset: 0; }
+.globe-tip { background: rgba(11, 18, 32, 0.92); padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); font-size: 0.9rem; }
+
+.legend {
+  position: absolute; left: 1rem; bottom: 1rem; display: flex; gap: 0.9rem; flex-wrap: wrap;
+  background: rgba(19, 28, 46, 0.85); padding: 0.5rem 0.8rem; border-radius: 10px; font-size: 0.85rem;
+}
+.legend i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; vertical-align: -1px; }
+
+aside { width: 420px; border-left: 1px solid var(--border); overflow-y: auto; background: rgba(19, 28, 46, 0.7); }
+.panel { padding: 1.1rem 1.25rem 2rem; }
+.panel h2 { margin: 0.3rem 0 0.4rem; font-size: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+.panel h3 { margin: 1.4rem 0 0.6rem; font-size: 1.05rem; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.close { background: none; border: none; color: var(--accent); padding: 0; }
+
+.score-row { display: flex; align-items: center; gap: 1rem; margin: 0.6rem 0; }
+.score-big {
+  font-size: 2.2rem; font-weight: 700; width: 5.5rem; height: 5.5rem; border-radius: 50%;
+  border: 5px solid; display: flex; align-items: center; justify-content: center; flex-direction: column; line-height: 1;
+}
+.score-big small { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.band { font-size: 1.3rem; font-weight: 700; }
+.why { background: var(--panel-2); border-radius: 10px; padding: 0.6rem 0.9rem; }
+.why summary { cursor: pointer; font-weight: 600; }
+.why li { margin: 0.4rem 0; }
+
+.attack { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 0.9rem; margin-bottom: 0.7rem; }
+.attack h4 { margin: 0.4rem 0; font-size: 1rem; line-height: 1.35; }
+.attack-top { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.tag { font-size: 0.78rem; background: #22304f; color: var(--muted); padding: 0.15rem 0.5rem; border-radius: 6px; }
+.tag-claim { background: #3a2f1a; color: #f0cf8a; }
+.attack-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; color: var(--muted); font-size: 0.85rem; }
+.attack-body p { margin: 0.45rem 0; }
+.attack-body ol { margin: 0.2rem 0 0.4rem 1.2rem; padding: 0; }
+.attack-body li { margin: 0.25rem 0; }
+.link-button { background: none; border: none; color: var(--accent); padding: 0.4rem 0 0; font-weight: 600; }
+.rating { display: inline-flex; align-items: center; gap: 3px; }
+.rating .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #34415f; }
+.rating-label { margin-left: 0.35rem; color: var(--text); font-weight: 600; }
+
+.busiest, .ranked ol { list-style: none; margin: 0; padding: 0; }
+.busiest button, .ranked button {
+  width: 100%; display: flex; align-items: center; gap: 0.6rem; background: var(--panel-2);
+  border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.7rem; margin-bottom: 0.4rem;
+}
+.ranked { padding: 1.25rem; overflow-y: auto; height: 100%; max-width: 640px; }
+
+.caveats { margin-top: 1.5rem; font-size: 0.9rem; color: var(--muted); }
+.caveats ul { padding-left: 1.1rem; }
+
+.freshness {
+  display: flex; gap: 1.2rem; flex-wrap: wrap; padding: 0.45rem 1.25rem; font-size: 0.85rem;
+  color: var(--muted); border-top: 1px solid var(--border);
+}
+.freshness .stale { color: #f0cf8a; }
+.demo-badge { background: #3a2f1a; color: #f0cf8a; padding: 0 0.5rem; border-radius: 6px; font-weight: 600; }
+
+/* Phones: globe on top, panel underneath. */
+@media (max-width: 800px) {
+  .app { height: auto; }
+  main { flex-direction: column; }
+  .map-area { height: 55vh; }
+  aside { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+  .search { order: 3; width: 100%; }
+}
