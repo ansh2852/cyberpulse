@@ -2,11 +2,11 @@
 
 **Cyber attack news from every country, on a globe you can spin, in plain words.**
 
-![CyberPulse: a globe coloured by each country's attack news this week, with the latest stories beside it](docs/globe.png)
+![CyberPulse: a globe coloured by how serious each country's attack news is this week, with the top stories beside it](docs/globe.png)
 
 Spin the globe, or search for a country by name, and see:
 
-- a **score from 0 to 100** for how much more serious attack news the country has this week than its own normal
+- a **score from 0 to 100** for how much more serious attack news the country has this week than its own normal week
 - this week's attacks, each with a **rating from 1 to 5** for how bad it is
 - for every attack: **what happened, does it affect me, and what to do**, with no tech jargon
 
