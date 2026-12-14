@@ -339,9 +339,8 @@ scripts/eval_summaries.py    checks the AI summaries on 30 real stories and save
 
 1. Alerts: follow a country or company and get an email or browser notification for a big attack.
 2. More official sources per country (government cyber agencies' alert feeds).
-3. Short two-sentence summaries of each attack, in plain words.
-4. More news categories beyond cyber security, using the `category` field.
-5. A "how many sources confirm this" badge that counts across different publishers over time.
+3. More news categories beyond cyber security, using the `category` field.
+4. A "how many sources confirm this" badge that counts across different publishers over time.
 
 ## Data sources and credit
 
