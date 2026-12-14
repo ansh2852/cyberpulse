@@ -265,3 +265,11 @@ def test_history_starts_when_collecting_started_not_at_an_old_story():
                  for _ in range(25)]
     result = scoring.scores_for_week([old_article] + this_week, now, collecting_since=now - timedelta(days=2))
     assert result["IN"]["still_learning"]
+
+
+def test_country_blamed_for_an_attack_is_not_the_victim():
+    from app.countries import find_victim_countries
+    assert find_victim_countries("British leader says Russia was behind a cyberattack on the UK energy sector") == {"GB"}
+    assert find_victim_countries("UK 'almost certain' Russia behind energy cyberattack, Burnham says") == {"GB"}
+    assert find_victim_countries("UK blames China for attack on electoral commission") == {"GB"}
+    assert find_victim_countries("Russia hit by cyberattack on its railways") == {"RU"}

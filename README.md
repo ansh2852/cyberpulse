@@ -2,6 +2,8 @@
 
 **Cyber attack news from every country, on a globe you can spin, in plain words.**
 
+![CyberPulse: a globe coloured by each country's attack news this week, with the latest stories beside it](docs/globe.png)
+
 Spin the globe, or search for a country by name, and see:
 
 - a **score from 0 to 100** for how much more attack activity the country has this week than its own normal
@@ -111,7 +113,7 @@ pytest
    - Group copies of the same headline from different sites into one story, and count the sites.
    - Work out the country (`countries.py`): the countries the headline names, including "Australian", "UK",
      "USA" and so on, then the story summary. A country named as the attacker ("China-linked hackers",
-     "Russian state hackers") doesn't count. If no country is named, we use the newspaper's own country only for
+     "Russian state hackers", "Russia was behind", "UK blames China") doesn't count. If no country is named, we use the newspaper's own country only for
      a local organisation (a council, hospital, school or police force): an Indian paper writing about Woolworths
      doesn't make it an Indian story. Stories with no country are skipped.
      A story reported by 5 sites is more trustworthy than one reported by 1, and the card shows that.

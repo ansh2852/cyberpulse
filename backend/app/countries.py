@@ -62,7 +62,8 @@ def find_countries(text: str) -> set[str]:
 @lru_cache
 def _attacker_pattern() -> re.Pattern:
     """Countries named as the attacker, not the victim:
-    "China-linked hackers", "Russian state hackers", "North Korean spies"."""
+    "China-linked hackers", "Russian state hackers", "North Korean spies",
+    "Russia was behind the attack", "UK blames China"."""
     names = sorted({n for c in all_countries() for n in [c["name"], *c["aliases"]]
                     if n not in AMBIGUOUS and len(n) > 3}, key=len, reverse=True)
     joined = "|".join(re.escape(n) for n in names)
@@ -70,7 +71,11 @@ def _attacker_pattern() -> re.Pattern:
         rf"\b(?:{joined})(?:-| )(?:linked|backed|sponsored|aligned|nexus|based|affiliated|allied|state)\b"
         rf"|\b(?:{joined})\s+(?:state(?:-sponsored)?\s+|government\s+|military\s+)?"
         rf"(?:hackers?|hacking (?:groups?|gangs?|crews?)|spies|spy|threat actors?|cyber ?criminals?|"
-        rf"cyber ?spies|gangs?|apts?|operatives|intelligence)\b",
+        rf"cyber ?spies|gangs?|apts?|operatives|intelligence)\b"
+        # "Russia was behind the attack", "UK 'almost certain' Russia behind energy cyberattack"
+        rf"|\b(?:{joined})\s+(?:(?:is|was|were|are)\s+)?(?:likely\s+|probably\s+|almost certainly\s+)?behind\b(?!\s+bars)"
+        # "UK blames Russia", "attack attributed to China"
+        rf"|\b(?:blames?|blamed|blaming|accuses?|accused|accusing|attributed to)\s+(?:{joined})\b",
         re.IGNORECASE)
 
 
