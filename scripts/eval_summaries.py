@@ -6,8 +6,8 @@ Checks how often the AI summaries make things up, on 30 real stories.
     3. From the project folder:                    python scripts/eval_summaries.py
 
 What it does:
-  - picks 30 real stories from backend/cyberpulse.db, the ones with the most text, mixing news
-    stories and criminal claims
+  - picks 30 different real stories from backend/cyberpulse.db (one copy of each, even when
+    several sites reported it), the ones with the most text, mixing news stories and criminal claims
   - asks the model for a fresh summary of each (no cache, and none are thrown away, so this
     measures the model itself, not the app's safety net)
   - flags any number, name, country or month in a summary that isn't in the source text,
@@ -21,6 +21,7 @@ The automatic flags are only a first pass. The human marks are the real result.
 """
 import argparse
 import csv
+import re
 import sqlite3
 import sys
 import time
@@ -35,6 +36,23 @@ COLUMNS = ["id", "kind", "source_text", "summary", "flagged_details", "jargon",
            "seconds", "accurate_yn", "clear_1to5"]
 
 
+def _words(story: dict) -> set[str]:
+    return set(re.findall(r"[a-z0-9]{3,}", (story.get("title") or "").lower()))
+
+
+def drop_repeats(stories: list[dict], overlap: float = 0.6) -> list[dict]:
+    """Keep one copy of each story. Several sites often report the same attack with nearly the
+    same headline, and checking it five times would make the result look surer than it is."""
+    kept, seen = [], []
+    for story in stories:
+        words = _words(story)
+        if words and any(len(words & other) / len(words | other) >= overlap for other in seen):
+            continue
+        kept.append(story)
+        seen.append(words)
+    return kept
+
+
 def pick_stories(db_path: Path, how_many: int) -> list[dict]:
     """Real stories with the most text to summarise: about two thirds news, one third claims."""
     conn = sqlite3.connect(db_path)
@@ -45,6 +63,7 @@ def pick_stories(db_path: Path, how_many: int) -> list[dict]:
     claims = [r for r in rows if r["kind"] == "ransomware"]
     news.sort(key=lambda r: len(summaries.source_text(r)), reverse=True)
     claims.sort(key=lambda r: len(summaries.source_text(r)), reverse=True)
+    news, claims = drop_repeats(news), drop_repeats(claims)
     want_claims = min(len(claims), how_many // 3)
     picked = news[:how_many - want_claims] + claims[:want_claims]
     if len(picked) < how_many:  # not enough news: top up with more claims

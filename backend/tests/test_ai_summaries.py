@@ -162,3 +162,19 @@ def test_changed_story_text_is_summarised_again(db, monkeypatch):
     changed = dict(STORY, site_summary="The insurer said names, home addresses and phone numbers were taken.")
     assert main.cards_for([changed])[0]["ai_summary"] is None  # old summary no longer matches the text
     assert summaries.summarise_new_stories([changed]) == 1
+
+
+def test_eval_checks_each_story_once():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / "scripts" / "eval_summaries.py"
+    spec = importlib.util.spec_from_file_location("eval_summaries", path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    stories = [
+        {"title": "Caspian Raven hackers target energy and defense firms - The Record"},
+        {"title": "Caspian Raven hackers target energy, defense firms - SecurityWeek"},
+        {"title": "Qilin gang claims 365 victims in three months"},
+    ]
+    kept = script.drop_repeats(stories)
+    assert [s["title"] for s in kept] == [stories[0]["title"], stories[2]["title"]]
