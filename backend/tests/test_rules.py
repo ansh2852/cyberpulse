@@ -128,3 +128,62 @@ def test_gdelt_waits_and_tries_again_when_busy(monkeypatch):
     monkeypatch.setattr(sources.time, "sleep", lambda seconds: None)
     assert sources.fetch_gdelt("30min") == []
     assert replies == []  # both replies were used, so it really asked twice
+
+
+# ---- news site feeds (RSS and Atom)
+
+from app.sources import count_sites, parse_feed
+
+GOOGLE_NEWS_SAMPLE = """<rss version="2.0"><channel>
+<item><title>Woolworths takes $180m sales hit after cyberattack - AFR</title>
+<link>https://news.google.com/rss/articles/abc</link>
+<pubDate>Mon, 14 Dec 2026 03:04:00 GMT</pubDate>
+<description>&lt;a href="x"&gt;Woolworths takes $180m sales hit&lt;/a&gt;</description>
+<source url="https://www.afr.com">AFR</source></item>
+<item><title>Energy giant hit by second data breach - News.com.au</title>
+<link>https://news.google.com/rss/articles/def</link>
+<pubDate>Mon, 14 Dec 2026 00:20:58 GMT</pubDate>
+<source url="https://www.news.com.au">News.com.au</source></item>
+<item><title>Cricket: Australia win the second test - ABC</title>
+<link>https://news.google.com/rss/articles/ghi</link>
+<source url="https://www.abc.net.au">ABC</source></item>
+</channel></rss>"""
+
+ATOM_SAMPLE = """<feed xmlns="http://www.w3.org/2005/Atom">
+<entry><title>Ransomware gang hits Irish health service again</title>
+<link href="https://example.org/story"/><updated>2026-12-14T02:00:00Z</updated>
+<summary>Systems were taken offline.</summary></entry>
+<entry><title>Hackers steal data from a payroll firm</title>
+<link href="https://example.org/other"/><updated>2026-12-14T02:00:00Z</updated>
+<summary>&lt;p&gt;The company is based in Canada.&lt;/p&gt;</summary></entry>
+<entry><title>New phone released</title><link href="https://example.org/phone"/></entry>
+</feed>"""
+
+
+def test_google_news_titles_lose_the_publisher_and_credit_it():
+    story = parse_feed(GOOGLE_NEWS_SAMPLE, "Google News")[0]
+    assert story["title"] == "Energy giant hit by second data breach"
+    assert story["source"] == "News.com.au"
+    assert story["published_at"].startswith("2026-12-14T00:20")
+
+
+def test_story_naming_no_country_uses_the_newspapers_web_address():
+    # news.com.au is Australian. afr.com could be anywhere, so that story is left out,
+    # and the cricket story isn't about cyber at all.
+    stories = parse_feed(GOOGLE_NEWS_SAMPLE, "Google News")
+    assert [(s["source"], s["country"]) for s in stories] == [("News.com.au", "AU")]
+
+
+def test_atom_feed_uses_headline_then_summary_for_the_country():
+    stories = parse_feed(ATOM_SAMPLE, "Example Site")
+    assert {s["title"]: s["country"] for s in stories} == {
+        "Ransomware gang hits Irish health service again": "IE",
+        "Hackers steal data from a payroll firm": "CA",
+    }
+
+
+def test_same_headline_on_two_sites_is_one_story_reported_twice():
+    one = parse_feed(GOOGLE_NEWS_SAMPLE, "Google News")[:1]
+    two = [dict(one[0], site="www.smh.com.au", source="SMH")]
+    merged = count_sites(one + two)
+    assert len(merged) == 1 and merged[0]["source_count"] == 2

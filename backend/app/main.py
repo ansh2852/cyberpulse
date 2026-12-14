@@ -1,8 +1,8 @@
 """
 The web server (FastAPI). It does two jobs:
 
-1. Every 15 minutes, in the background, it collects new data from the sources
-   and saves it to the database.
+1. In the background it collects new data and saves it to the database:
+   news feeds every 5 minutes, GDELT and ransomware.live every 15.
 2. It answers the web app's questions:
 
    GET /api/status               when each source last updated
@@ -32,7 +32,8 @@ log = logging.getLogger("cyberpulse")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
 DEMO = os.getenv("DEMO_DATA", "false").lower() == "true"
-REFRESH_MINUTES = 15
+REFRESH_MINUTES = 5      # how often the news feeds are read
+SLOW_SOURCES_EVERY = 3   # GDELT and ransomware.live on every 3rd round, so every 15 minutes
 
 
 # ------------------------------------------------------------ collecting data
@@ -78,16 +79,20 @@ def news_never_loaded() -> bool:
     return not (statuses.get("gdelt") or {}).get("last_success")
 
 
-def refresh_all():
-    run_source("gdelt", backfill_news if news_never_loaded() else lambda: sources.fetch_gdelt("30min"))
-    run_source("ransomware.live", sources.fetch_ransomware)
+def refresh_all(round_number: int = 0):
+    run_source("news sites", sources.fetch_feeds)
+    if round_number % SLOW_SOURCES_EVERY == 0 or news_never_loaded():
+        run_source("gdelt", backfill_news if news_never_loaded() else lambda: sources.fetch_gdelt("30min"))
+    if round_number % SLOW_SOURCES_EVERY == 0:
+        run_source("ransomware.live", sources.fetch_ransomware)
 
 
 async def refresh_forever():
+    round_number = 0
     while True:
-        await asyncio.to_thread(refresh_all)  # run the slow network calls off the main thread
-        # Until the news has loaded once, try again after 2 minutes rather than 15.
-        await asyncio.sleep((2 if news_never_loaded() else REFRESH_MINUTES) * 60)
+        await asyncio.to_thread(refresh_all, round_number)  # run the slow network calls off the main thread
+        round_number += 1
+        await asyncio.sleep(REFRESH_MINUTES * 60)
 
 
 @asynccontextmanager

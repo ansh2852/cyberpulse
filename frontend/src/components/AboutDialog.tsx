@@ -40,8 +40,9 @@ export default function AboutDialog({ open, onClose }: { open: boolean; onClose:
           organisation and may be false.</p>
 
         <h3>Where the news comes from</h3>
-        <p>News sites around the world, gathered by the GDELT Project, and criminal group claims tracked by
-          ransomware.live. We check for new stories every 15 minutes.</p>
+        <p>Cyber security news sites such as BleepingComputer and The Record, Google News in eleven
+          countries, news sites worldwide gathered by the GDELT Project, and criminal group claims tracked
+          by ransomware.live. We check for new stories every 5 minutes.</p>
       </div>
     </dialog>
   );

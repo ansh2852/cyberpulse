@@ -91,19 +91,25 @@ pytest
 ## How it works
 
 ```
-  GDELT (world news)  ─┐
-                       ├─►  sources.py  ─►  SQLite database  ─►  scoring.py + rating.py  ─►  FastAPI  ─►  React web app
-  ransomware.live     ─┘    (every 15 min)   (one file)          plain_english.py            (main.py)    (globe, search, cards)
+  News site feeds    ─┐
+  GDELT (world news) ─┼─►  sources.py  ─►  SQLite database  ─►  scoring.py + rating.py  ─►  FastAPI  ─►  React web app
+  ransomware.live    ─┘    (every 5 min)    (one file)          plain_english.py            (main.py)    (globe, search, cards)
 ```
 
-1. **Collect** (`backend/app/sources.py`). Every 15 minutes the server asks two free sources for new data.
-   Neither needs an account or a key.
-   - **GDELT** scans news sites worldwide every 15 minutes. We ask for English headlines about cyber attacks.
-   - **ransomware.live** lists organisations that criminal groups claim to have hit, with the victim's country.
+1. **Collect** (`backend/app/sources.py`). The server asks free sources for new data. None needs an account or a key.
+   - **News site feeds**, every 5 minutes. A feed (RSS or Atom) is a small file where a site lists its latest stories,
+     the same thing podcast and news apps read. We read 11 cyber security sites (BleepingComputer, The Record,
+     Krebs on Security and others) and Google News searches in 11 countries, about 20 small downloads at once.
+     This is usually where a new attack shows up first.
+   - **GDELT**, every 15 minutes. It scans news sites worldwide. We ask for English headlines about cyber attacks.
+   - **ransomware.live**, every 15 minutes. It lists organisations that criminal groups claim to have hit, with the
+     victim's country.
 2. **Clean** (also `sources.py`).
    - Keep only real cyber stories: the headline must contain a cyber word (ransomware, breach, hack, phishing...),
      so "late attack wins the match" is dropped.
    - Group copies of the same headline from different sites into one story, and count the sites.
+   - Work out the country: from the headline, then the story summary, then the newspaper's web address
+     (a story on `news.com.au` that names no country is about Australia). Stories with no country are skipped.
      A story reported by 5 sites is more trustworthy than one reported by 1, and the card shows that.
    - Tag each story with the countries it names (`countries.py`), including "Australian", "UK", "USA" and so on.
      If it names none, we use the country of the newspaper.
@@ -189,8 +195,8 @@ On phones the panel is a sheet at the bottom that slides up when you open someth
 ```
 backend/
   app/
-    main.py           the web server, the 15-minute refresh, the four routes
-    sources.py        fetching and cleaning GDELT news and ransomware.live claims
+    main.py           the web server, the 5-minute refresh, the four routes
+    sources.py        fetching and cleaning news feeds, GDELT news and ransomware.live claims
     countries.py      the country list, and finding countries named in a headline
     database.py       SQLite tables and queries
     scoring.py        the 0 to 100 country score
@@ -241,6 +247,8 @@ scripts/build_countries.py   makes countries.json and world.geojson from the Nat
   look worse because more attacks become public. Every country card says this.
 - Matching countries by name in headlines misses some stories and occasionally picks the wrong country.
 - English headlines only for now. GDELT covers 65 languages, so that's a clear next step.
+- The news feeds were added in December 2026, so for the first few weeks a country's "normal week" has fewer
+  stories in it than the current week. Scores can read a little high until four weeks of feed history build up.
 - The "what to do" steps come from templates, so they are general rather than specific to each company.
 
 ## Ideas for next versions
@@ -254,6 +262,9 @@ scripts/build_countries.py   makes countries.json and world.geojson from the Nat
 ## Data sources and credit
 
 - News: [GDELT Project](https://www.gdeltproject.org/), free, no key.
+- News feeds: the RSS feeds of the cyber security sites listed in `sources.py`, and Google News search feeds.
+  Each story links to the original publisher. Google News feeds are for personal, non-commercial use, so they
+  would need replacing (or a licence) before any commercial launch.
 - Ransomware claims: [ransomware.live](https://www.ransomware.live/), free, no key. Check their terms before any commercial use.
 - Map: [Natural Earth](https://www.naturalearthdata.com/), public domain.
 - Flags: [flag-icons](https://github.com/lipis/flag-icons), MIT licence.

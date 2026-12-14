@@ -1,20 +1,21 @@
-// The spinning 3D globe. Built with react-globe.gl, which draws on three.js (WebGL).
+// The 3D globe. Built with react-globe.gl, which draws on three.js (WebGL).
 //
-// Layers we use:
-//   polygons  the country shapes, coloured by their score band
-//   rings     pulsing circles where an attack was reported in the last 24 hours
+// What you see, from the bottom up:
+//   the Earth     a NASA night-time photo (city lights), with mountains for depth
+//   countries     each country's outline; countries with a score are tinted by their level
+//   rings         pulsing circles where an attack was reported in the last 24 hours
 import { useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { GlobeMethods } from "react-globe.gl";
-import { MeshPhongMaterial } from "three";
+import { geoContains } from "d3-geo";
 import type { CountrySummary } from "../api";
-import { BAND_COLORS, GLOBE_NO_DATA } from "../colors";
+import { BAND_COLORS } from "../colors";
 
-// A clear blue sea, lighter than the page behind it, so the globe stands out.
-const oceanMaterial = new MeshPhongMaterial({ color: "#173a63", emissive: "#0a1a2e", shininess: 14 });
+const BASE = import.meta.env.BASE_URL;
 
 interface Feature {
+  type: "Feature";
   properties: { iso2: string; name: string };
-  geometry: object;
+  geometry: GeoJSON.Geometry;
 }
 
 interface Props {
@@ -24,6 +25,18 @@ interface Props {
   onSelect: (iso2: string) => void;
 }
 
+/** "#d9434f" plus 0.5 gives "rgba(217, 67, 79, 0.5)". */
+function withAlpha(hex: string, alpha: number) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+/** Which country contains this point? Shared with the tests. */
+export function countryAtPoint(features: Feature[], lat: number, lng: number): string | null {
+  const hit = features.find((f) => geoContains(f, [lng, lat]));
+  return hit ? hit.properties.iso2 : null;
+}
+
 export default function Globe({ countries, rings, selected, onSelect }: Props) {
   const globeRef = useRef<GlobeMethods>();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -31,22 +44,9 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
 
-  // Our own click check. The globe library treats even a 1-pixel wobble of a mouse
-  // or touchpad as a drag and ignores the click, so we count a press and release
-  // that moved less than 6 pixels as a click on the country under the pointer.
-  const hoveredRef = useRef<string | null>(null);
-  const pressedAt = useRef<{ x: number; y: number } | null>(null);
-  const lastPick = useRef({ code: "", time: 0 });
-  function pick(code: string) {
-    const now = Date.now();
-    if (lastPick.current.code === code && now - lastPick.current.time < 700) return; // same click seen twice
-    lastPick.current = { code, time: now };
-    onSelect(code);
-  }
-
   // Load the country shapes once.
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}world.geojson`).then((r) => r.json()).then((d) => setFeatures(d.features));
+    fetch(`${BASE}world.geojson`).then((r) => r.json()).then((d) => setFeatures(d.features));
   }, []);
 
   // Keep the globe the same size as its box when the window changes size.
@@ -59,16 +59,15 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  // Turn slowly when nobody is touching it. Stop while the user drags.
+  // Turn slowly when nobody is using it. Stop when a country is chosen,
+  // and while the pointer is over a country so it doesn't slide away.
   useEffect(() => {
     const controls = globeRef.current?.controls();
     if (!controls) return;
-    // Also stop while the pointer is over a country, so it doesn't slide away from under it.
     controls.autoRotate = !selected && !hovered;
-    controls.autoRotateSpeed = 0.35;
+    controls.autoRotateSpeed = 0.3;
   }, [selected, hovered, features]);
 
-  // On small screens the camera sits further back, so the whole globe fits.
   const narrow = size.width < 640;
 
   // Start facing the busiest part of the world.
@@ -82,25 +81,56 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
     if (c) globeRef.current?.pointOfView({ lat: c.lat, lng: c.lng, altitude: narrow ? 2.2 : 1.7 }, 1100);
   }, [selected, countries, narrow]);
 
-  const colourOf = useMemo(
-    () => (f: Feature) => {
-      const band = countries.get(f.properties.iso2)?.band ?? "Not enough data";
-      return band === "Not enough data" ? GLOBE_NO_DATA : BAND_COLORS[band];
-    },
-    [countries],
-  );
+  // ---- clicking a country
+  // We work out the country ourselves instead of trusting the library's click event,
+  // which drops clicks after the smallest mouse or touchpad movement:
+  //   1. a press and release less than 6 pixels apart counts as a click
+  //   2. turn the click's screen position into a latitude and longitude on the Earth
+  //   3. find the country whose outline contains that point
+  const pressedAt = useRef<{ x: number; y: number } | null>(null);
+
+  function countryAtScreen(clientX: number, clientY: number): string | null {
+    const box = boxRef.current?.getBoundingClientRect();
+    const spot = box && globeRef.current?.toGlobeCoords(clientX - box.left, clientY - box.top);
+    if (!spot) return null; // clicked on space, not on the Earth
+    return countryAtPoint(features, spot.lat, spot.lng);
+  }
+
+  // ---- colours
+  const style = useMemo(() => {
+    function band(code: string) {
+      return countries.get(code)?.band ?? "Not enough data";
+    }
+    return {
+      cap(code: string) {
+        const b = band(code);
+        const active = code === selected || code === hovered;
+        if (b === "Not enough data") return active ? "rgba(255, 255, 255, 0.14)" : "rgba(0, 0, 0, 0)";
+        return withAlpha(BAND_COLORS[b], active ? 0.85 : 0.55);
+      },
+      stroke(code: string) {
+        return code === selected ? "rgba(255, 255, 255, 0.95)" : "rgba(255, 255, 255, 0.22)";
+      },
+      altitude(code: string) {
+        return code === selected ? 0.03 : code === hovered ? 0.018 : 0.006;
+      },
+    };
+  }, [countries, selected, hovered]);
+
+  const code = (f: object) => (f as Feature).properties.iso2;
 
   return (
     <div
       className="globe-box"
       ref={boxRef}
-      onPointerDown={(e) => { pressedAt.current = { x: e.clientX, y: e.clientY }; }}
-      onPointerUp={(e) => {
+      // "Capture" means we see the press before the globe's own handlers can swallow it.
+      onPointerDownCapture={(e) => { pressedAt.current = { x: e.clientX, y: e.clientY }; }}
+      onPointerUpCapture={(e) => {
         const start = pressedAt.current;
         pressedAt.current = null;
-        if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6 && hoveredRef.current) {
-          pick(hoveredRef.current);
-        }
+        if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) >= 6) return; // that was a drag
+        const hit = countryAtScreen(e.clientX, e.clientY);
+        if (hit) onSelect(hit);
       }}
     >
       <GlobeGL
@@ -108,37 +138,30 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
         width={size.width}
         height={size.height}
         backgroundColor="rgba(0,0,0,0)"
-        globeMaterial={oceanMaterial}
+        globeImageUrl={`${BASE}textures/earth-night.jpg`}
+        bumpImageUrl={`${BASE}textures/earth-topology.png`}
         showAtmosphere
-        atmosphereColor="#5b8def"
-        atmosphereAltitude={0.2}
+        atmosphereColor="#6fa3ff"
+        atmosphereAltitude={0.18}
         polygonsData={features}
-        polygonCapColor={(f) => colourOf(f as Feature)}
-        polygonSideColor={() => "rgba(10, 16, 26, 0.6)"}
-        polygonStrokeColor={() => "rgba(15, 22, 34, 0.85)"}
-        // Lift the hovered and selected country a little so it stands out.
-        polygonAltitude={(f) => {
-          const code = (f as Feature).properties.iso2;
-          return code === selected ? 0.05 : code === hovered ? 0.025 : 0.008;
-        }}
-        polygonsTransitionDuration={250}
+        polygonCapColor={(f) => style.cap(code(f))}
+        polygonSideColor={() => "rgba(0, 0, 0, 0)"}
+        polygonStrokeColor={(f) => style.stroke(code(f))}
+        polygonAltitude={(f) => style.altitude(code(f))}
+        polygonsTransitionDuration={200}
         polygonLabel={(f) => {
-          const c = countries.get((f as Feature).properties.iso2);
+          const c = countries.get(code(f));
           if (!c) return "";
           const score = c.score === null ? "Not enough data" : `<b>${c.score}</b> ${c.band}`;
           return `<div class="globe-tip"><div class="globe-tip-name"><span class="fi fi-${c.flag}"></span> ${c.name}</div>`
-            + `<div class="globe-tip-score"><span class="level-dot" style="background:${BAND_COLORS[c.band]}"></span>${score}</div></div>`;
+            + `<div class="globe-tip-score"><span class="level-dot" style="background:${BAND_COLORS[c.band]}"></span>${score}</div>`
+            + `<div class="globe-tip-hint">Click to see its news</div></div>`;
         }}
-        onPolygonHover={(f) => {
-          const code = f ? (f as Feature).properties.iso2 : null;
-          hoveredRef.current = code;
-          setHovered(code);
-        }}
-        onPolygonClick={(f) => pick((f as Feature).properties.iso2)}
+        onPolygonHover={(f) => setHovered(f ? code(f) : null)}
         ringsData={rings}
         ringLat="lat"
         ringLng="lng"
-        ringColor={() => (t: number) => `rgba(255, 190, 120, ${0.9 * (1 - t)})`}
+        ringColor={() => (t: number) => `rgba(255, 196, 130, ${0.95 * (1 - t)})`}
         ringMaxRadius={(r) => 2 + (r as { rating: number }).rating}
         ringPropagationSpeed={1.5}
         ringRepeatPeriod={1600}

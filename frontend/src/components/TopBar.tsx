@@ -26,12 +26,13 @@ export function StatusChip({ status }: { status: Status | null }) {
   }
   const times = status.sources.map((s) => s.last_success).filter(Boolean) as string[];
   const newest = times.sort()[times.length - 1] ?? null;
-  const delayed = status.sources.some((s) => s.last_error && !s.last_success);
+  // Only say "delayed" when nothing has worked yet. One busy source among several isn't worth a warning.
+  const delayed = status.sources.length > 0 && times.length === 0;
   return (
     <span className={`status-chip ${delayed ? "status-delayed" : "status-live"}`}
-      title={delayed ? "Some news sources aren't responding. We'll keep trying." : "New stories are checked every 15 minutes"}>
+      title={delayed ? "The news sources aren't responding yet. We'll keep trying." : "New stories are checked every 5 minutes"}>
       <span className="status-dot" />
-      {delayed ? "Some sources delayed" : `Updated ${timeAgo(newest)}`}
+      {delayed ? "News delayed" : `Updated ${timeAgo(newest)}`}
     </span>
   );
 }

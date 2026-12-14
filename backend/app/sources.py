@@ -1,24 +1,32 @@
 """
-Collecting data from the two free sources. Neither needs an account or key.
+Collecting data from free sources. None of them needs an account or key.
 
-1. GDELT     worldwide news, updated every 15 minutes. We ask for English
-             headlines about cyber attacks and tag each with the countries it names.
-2. ransomware.live
-             organisations that criminal groups claim to have hit, with the
-             victim's country code. These are the criminals' own claims.
+1. News feeds  cyber news sites (BleepingComputer, The Record and others) and
+               Google News searches in several countries. Checked every 5 minutes,
+               so this is usually where a new attack shows up first.
+2. GDELT       worldwide news, updated every 15 minutes. We ask for English
+               headlines about cyber attacks and tag each with the countries it names.
+3. ransomware.live
+               organisations that criminal groups claim to have hit, with the
+               victim's country code. These are the criminals' own claims.
 
 Each fetch_* function returns a list of incidents (plain dicts) ready for the database.
 The parse_* functions do the actual work and take raw data, so tests can feed
 them saved examples without going online.
 """
 import hashlib
+import html
 import re
 import time
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import quote_plus, urlparse
 
 import httpx
 
-from .countries import find_countries, iso2_from_name
+from .countries import by_iso2, find_countries, iso2_from_name
 
 USER_AGENT = "CyberPulse student project (local demo)"
 TIMEOUT = 30
@@ -175,3 +183,198 @@ def fetch_ransomware() -> list[dict]:
     response = httpx.get(RANSOMWARE_URL, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
     response.raise_for_status()
     return parse_ransomware(response.json())
+
+
+# ----------------------------------------------------------- news site feeds
+#
+# Most news sites publish a "feed": a small file listing their latest stories
+# (called RSS or Atom). Reading it is free and quick, and it's how news apps
+# hear about a story minutes after it goes up.
+
+# Sites that only write about cyber security. Each entry is (name shown to users, feed address).
+SECURITY_SITES = [
+    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/"),
+    ("The Record", "https://therecord.media/feed"),
+    ("The Hacker News", "https://feeds.feedburner.com/TheHackersNews"),
+    ("SecurityWeek", "https://www.securityweek.com/feed/"),
+    ("Krebs on Security", "https://krebsonsecurity.com/feed/"),
+    ("DataBreaches.net", "https://databreaches.net/feed/"),
+    ("Dark Reading", "https://www.darkreading.com/rss.xml"),
+    ("CyberScoop", "https://cyberscoop.com/feed/"),
+    ("The Register", "https://www.theregister.com/security/headlines.atom"),
+    ("Help Net Security", "https://www.helpnetsecurity.com/feed/"),
+    ("Infosecurity Magazine", "https://www.infosecurity-magazine.com/rss/news/"),
+]
+
+# Google News lets anyone read a search as a feed. Asking in several countries
+# picks up local papers the specialist sites miss (a council hack in Ireland,
+# a hospital in South Africa). "when:1d" means "from the last day".
+# Each edition also carries foreign stories, so the edition alone never decides
+# a story's country; see country_from_website below.
+GOOGLE_NEWS_SEARCH = 'ransomware OR cyberattack OR "cyber attack" OR "data breach" OR hackers when:1d'
+GOOGLE_NEWS_COUNTRIES = ["US", "GB", "AU", "IN", "CA", "NZ", "IE", "ZA", "NG", "KE", "PH"]
+
+
+def google_news_url(country: str) -> str:
+    return (f"https://news.google.com/rss/search?q={quote_plus(GOOGLE_NEWS_SEARCH)}"
+            f"&hl=en-{country}&gl={country}&ceid={country}:en")
+
+
+def all_feeds() -> list[dict]:
+    feeds = [{"name": name, "url": url} for name, url in SECURITY_SITES]
+    feeds += [{"name": "Google News", "url": google_news_url(c)} for c in GOOGLE_NEWS_COUNTRIES]
+    return feeds
+
+
+# Web address endings that look like a country but are used worldwide (.io, .co, .tv ...).
+NOT_REALLY_COUNTRIES = {"io", "co", "tv", "me", "ai", "ly", "fm", "am", "cc", "to", "ws", "sh", "gg", "la", "nu", "tk", "vc", "so", "is"}
+
+
+def country_from_website(url: str | None) -> str | None:
+    """A newspaper at 'www.news.com.au' is Australian, 'www.rte.ie' is Irish.
+
+    Used only when a headline names no country: a local paper's story about
+    "a council" or "a hospital" is almost always about its own country.
+    """
+    ending = urlparse(url or "").netloc.lower().rsplit(".", 1)[-1]
+    if ending == "uk":
+        return "GB"
+    if len(ending) != 2 or ending in NOT_REALLY_COUNTRIES:
+        return None
+    return ending.upper() if ending.upper() in by_iso2() else None
+
+
+ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def strip_html(text: str) -> str:
+    """Feed summaries often contain HTML tags; keep only the words."""
+    return clean_title(html.unescape(re.sub(r"<[^>]+>", " ", text or "")))
+
+
+def _feed_time(value: str) -> datetime | None:
+    """RSS writes 'Mon, 14 Dec 2026 03:04:00 GMT'; Atom writes '2026-12-14T03:04:00Z'."""
+    value = (value or "").strip()
+    if not value:
+        return None
+    try:
+        parsed = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def read_feed_items(xml_text: str) -> list[dict]:
+    """Pull title, link, date, summary and publisher out of an RSS or Atom feed."""
+    root = ET.fromstring(xml_text)
+    items = []
+    for item in root.iter("item"):  # RSS
+        publisher = item.find("source")
+        items.append({
+            "title": item.findtext("title", ""),
+            "url": item.findtext("link", "").strip(),
+            "published": _feed_time(item.findtext("pubDate", "")),
+            "summary": item.findtext("description", ""),
+            "publisher": publisher.text if publisher is not None else None,
+            "publisher_url": publisher.get("url") if publisher is not None else None,
+        })
+    for entry in root.iter(f"{ATOM}entry"):  # Atom
+        link = entry.find(f"{ATOM}link")
+        items.append({
+            "title": entry.findtext(f"{ATOM}title", ""),
+            "url": link.get("href", "") if link is not None else "",
+            "published": _feed_time(entry.findtext(f"{ATOM}published") or entry.findtext(f"{ATOM}updated", "")),
+            "summary": entry.findtext(f"{ATOM}summary", ""),
+            "publisher": None,
+            "publisher_url": None,
+        })
+    return items
+
+
+def parse_feed(xml_text: str, site_name: str) -> list[dict]:
+    """Turn one feed into incidents, one per country each story is about."""
+    incidents = []
+    for item in read_feed_items(xml_text):
+        title = clean_title(html.unescape(item["title"]))
+        source = site_name
+        if item["publisher"]:
+            # Google News adds " - Publisher" to each headline. Take it off and
+            # credit the real newspaper instead of Google.
+            source = clean_title(item["publisher"])
+            suffix = f" - {source}"
+            if title.endswith(suffix):
+                title = title[: -len(suffix)].strip()
+        if not title or not item["url"] or not is_cyber_story(title):
+            continue
+
+        # Which country? The headline first, then the summary, then the newspaper's
+        # web address (.com.au, .co.uk ...).
+        countries = find_countries(title) or find_countries(strip_html(item["summary"])[:400])
+        if not countries:
+            home = country_from_website(item["publisher_url"] or item["url"])
+            countries = {home} if home else set()
+        if not countries:
+            continue  # can't place it on the globe
+
+        published = item["published"] or datetime.now(timezone.utc)
+        for country in countries:
+            incidents.append({
+                "id": make_id(title_key(title), country),  # same id as GDELT, so the two merge
+                "kind": "news",
+                "country": country,
+                "title": title,
+                "url": item["url"],
+                "source": source,
+                "published_at": published.isoformat(),
+                "details": "",
+                "site": urlparse(item["publisher_url"] or item["url"]).netloc,
+            })
+    return incidents
+
+
+def count_sites(incidents: list[dict]) -> list[dict]:
+    """Set source_count: how many different sites ran the same headline about the same country."""
+    sites: dict[str, set] = {}
+    for incident in incidents:
+        sites.setdefault(incident["id"], set()).add(incident.pop("site"))
+    unique = {}
+    for incident in incidents:
+        incident["source_count"] = len(sites[incident["id"]])
+        unique.setdefault(incident["id"], incident)
+    return list(unique.values())
+
+
+def fetch_one_feed(feed: dict) -> list[dict]:
+    response = httpx.get(feed["url"], timeout=TIMEOUT, follow_redirects=True,
+                         headers={"User-Agent": USER_AGENT})
+    response.raise_for_status()
+    return parse_feed(response.text, feed["name"])
+
+
+def fetch_feeds() -> list[dict]:
+    """Read every feed at the same time (about 20 small downloads).
+
+    One broken or slow site doesn't matter; we only call it a failure if none worked.
+    """
+    feeds = all_feeds()
+    incidents, failures = [], []
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = pool.map(_try_feed, feeds)
+        for feed, (items, error) in zip(feeds, results):
+            if error:
+                failures.append(f"{feed['name']}: {error}")
+            else:
+                incidents += items
+    if len(failures) == len(feeds):
+        raise RuntimeError("no news feed answered. " + "; ".join(failures[:3]))
+    return count_sites(incidents)
+
+
+def _try_feed(feed: dict):
+    try:
+        return fetch_one_feed(feed), None
+    except Exception as error:
+        return [], f"{type(error).__name__}"

@@ -10,9 +10,6 @@ export const BAND_COLORS: Record<Band, string> = {
   "Not enough data": "#5d6778",
 };
 
-// Countries with no score are a plain light slate: clearly land against the blue sea,
-// but quieter than the coloured countries that have news.
-export const GLOBE_NO_DATA = "#4a5568";
 
 export const BAND_ORDER: Band[] = ["Low", "Elevated", "High", "Severe", "Not enough data"];
 
