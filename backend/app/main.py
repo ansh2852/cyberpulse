@@ -24,7 +24,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
-from . import database, demo_data, plain_english, scoring, sources
+from . import database, demo_data, plain_english, scoring, sources, summaries
 from .countries import all_countries, by_iso2
 from .rating import rate_attack
 
@@ -87,10 +87,23 @@ def refresh_all(round_number: int = 0):
         run_source("ransomware.live", sources.fetch_ransomware)
 
 
+def summarise_recent():
+    """After each refresh, write AI summaries for the newest stories that don't have one yet.
+    If Ollama isn't running this does nothing, and the app keeps showing the template text."""
+    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    try:
+        made = summaries.summarise_new_stories(database.incidents_since(week_ago))
+        if made:
+            log.info("AI summaries: wrote %d", made)
+    except Exception as error:  # summaries are a bonus; never let them stop the news refresh
+        log.warning("AI summaries failed: %s", error)
+
+
 async def refresh_forever():
     round_number = 0
     while True:
         await asyncio.to_thread(refresh_all, round_number)  # run the slow network calls off the main thread
+        await asyncio.to_thread(summarise_recent)
         round_number += 1
         await asyncio.sleep(REFRESH_MINUTES * 60)
 
@@ -128,8 +141,9 @@ def source_label(incident: dict) -> str:
     return incident.get("source") or "News report"
 
 
-def attack_card(incident: dict) -> dict:
-    """Everything the web app shows for one attack, in plain words."""
+def attack_card(incident: dict, ai_summary: str | None = None) -> dict:
+    """Everything the web app shows for one attack, in plain words.
+    ai_summary is the checked AI summary if there is one; otherwise the app shows what_happened."""
     text = f"{incident['title']} {incident.get('details') or ''}"
     rating = rate_attack(text, is_ransomware_claim=incident["kind"] == "ransomware",
                          reported_by=incident.get("source_count") or 1)
@@ -144,6 +158,7 @@ def attack_card(incident: dict) -> dict:
         "rating_reasons": rating["reasons"],
         "rating_may_change": rating["may_change"],
         "what_happened": plain_english.what_happened(incident),
+        "ai_summary": ai_summary,
         "does_it_affect_me": plain_english.does_it_affect_me(incident, rating),
         "what_to_do": plain_english.what_to_do(incident, rating),
         "reported_by": incident.get("source_count") or 1,
@@ -156,6 +171,12 @@ def attack_card(incident: dict) -> dict:
 
 
 _score_cache = {"time": 0.0, "scores": {}}
+
+
+def cards_for(incidents: list[dict]) -> list[dict]:
+    """Cards for many stories at once, loading their saved AI summaries in one go."""
+    ai = summaries.summaries_for(incidents)
+    return [attack_card(i, ai.get(i["id"])) for i in incidents]
 
 
 def current_scores() -> dict:
@@ -190,7 +211,7 @@ def country_detail(iso2: str):
     score = current_scores().get(country["iso2"], {})
     week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     recent = database.incidents_since(week_ago, country["iso2"])
-    cards = [attack_card(i) for i in recent]
+    cards = cards_for(recent)
     # Worst first, then newest. The web app can re-sort them (top, latest, most reported).
     cards.sort(key=lambda c: (c["rating"], c["published_at"]), reverse=True)
     return {
@@ -221,7 +242,7 @@ def world():
     ranked = sorted((c for c in countries() if c["score"] is not None), key=lambda c: c["score"], reverse=True)
     now = datetime.now(timezone.utc)
     recent = database.incidents_since((now - timedelta(days=2)).isoformat())
-    cards = [attack_card(i) for i in recent]
+    cards = cards_for(recent)
     # Top stories: confirmed news first, worst first, then the ones most sites are covering.
     cards.sort(key=lambda c: (not c["is_claim"], c["rating"], c["reported_by"], c["published_at"]), reverse=True)
     # One dot per country with an attack in the last 24 hours, for the pulsing rings on the globe.

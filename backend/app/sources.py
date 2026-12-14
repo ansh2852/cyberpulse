@@ -321,6 +321,12 @@ def parse_feed(xml_text: str, site_name: str) -> list[dict]:
         if not countries:
             continue  # can't place it on the globe
 
+        # Keep the site's own summary for the AI summary. Google News only repeats the
+        # headline there, so its stories keep none.
+        site_summary = "" if item["publisher"] else strip_html(item["summary"])[:1000]
+        if title_key(site_summary) == title_key(title):
+            site_summary = ""
+
         published = item["published"] or datetime.now(timezone.utc)
         for country in countries:
             incidents.append({
@@ -332,6 +338,7 @@ def parse_feed(xml_text: str, site_name: str) -> list[dict]:
                 "source": source,
                 "published_at": published.isoformat(),
                 "details": "",
+                "site_summary": site_summary,
                 "site": urlparse(item["publisher_url"] or item["url"]).netloc,
             })
     return incidents
@@ -345,7 +352,9 @@ def count_sites(incidents: list[dict]) -> list[dict]:
     unique = {}
     for incident in incidents:
         incident["source_count"] = len(sites[incident["id"]])
-        unique.setdefault(incident["id"], incident)
+        kept = unique.setdefault(incident["id"], incident)
+        if not kept.get("site_summary") and incident.get("site_summary"):
+            kept["site_summary"] = incident["site_summary"]  # keep a copy that has the site's summary
     return list(unique.values())
 
 

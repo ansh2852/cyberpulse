@@ -178,6 +178,40 @@ Examples:
 The first version was off by 1.4 points on average (it rated a pension service locking out millions as 1, and a
 police raid as 2). This version is off by 0.5, and never by more than 2. The check lives in `backend/tests/`.
 
+### AI summaries (optional, free, runs on your own computer)
+
+Each story can get a two-sentence summary in plain English, shown on the story screen as **"AI summary"**.
+It is written by **Qwen3 4B**, a small open AI model, running on your own computer through **Ollama**.
+There is no account, no API key and no cost, and no story text leaves your computer.
+
+**Turning it on (once):**
+
+1. Install Ollama from ollama.com. It starts by itself in the background.
+2. In a terminal: `ollama pull qwen3:4b` (about 2.5 GB).
+3. Start CyberPulse as usual. After each news refresh it summarises up to 30 new stories.
+
+If Ollama isn't running, nothing breaks: the story screen shows the usual "What happened" text instead.
+To switch summaries off completely, set `AI_SUMMARIES=off`. To try another model, set `SUMMARY_MODEL`.
+
+**How it works** (`backend/app/summaries.py`):
+
+1. **What the model reads.** Only the text we have: the headline and the news site's own short summary from
+   its feed, or for a criminal group's claim, the victim, group, industry, data size and what the group posted.
+   Google News and GDELT give only a headline, so those summaries can only use the headline.
+2. **The instructions.** Two sentences, plain English, no technical words, a claim must be called unconfirmed,
+   and never add a number, name, place or date that isn't in the text. The model runs at a low temperature
+   (less random) with its "thinking out loud" mode turned off.
+3. **The check.** Every number, country, month and capitalised name in the summary must also appear in the
+   source text. A summary that fails, or uses jargon, is never shown; the template text is shown instead.
+4. **The cache.** Every result, shown or thrown away, is saved in SQLite with a fingerprint of the text it was
+   made from. A story is only summarised again if its text changes.
+5. **Never slowing the app.** Summaries are made in the background after each refresh. Opening a story only
+   reads a saved summary.
+
+**Checking quality:** `python scripts/eval_summaries.py` takes 30 real stories, makes a fresh summary of each,
+flags made-up details automatically and saves `summary_check.csv` with columns for a person to mark each summary
+as accurate (y/n) and clear (1 to 5). Results will go here once the 30 have been marked by hand.
+
 ### No jargon for users
 
 Users see "Data held for ransom", not "ransomware"; "Fake emails or texts", not "phishing";
@@ -223,9 +257,11 @@ backend/
     scoring.py        the 0 to 100 country score
     rating.py         the 1 to 5 attack rating
     plain_english.py  attack types in plain words, and the "what to do" steps
+    summaries.py      optional AI summaries: the prompt, the made-up detail check, the cache
     demo_data.py      made-up sample data for offline demos
     data/countries.json
   tests/test_rules.py tests for the rating, country matching, cleaning and scoring
+  tests/test_ai_summaries.py  tests for the made-up detail check and the fallback
 frontend/
   src/
     App.tsx           the page layout, the page addresses and the 1-minute refresh
@@ -244,6 +280,7 @@ frontend/
       Legend.tsx, icons.tsx
   public/world.geojson  country shapes (Natural Earth, public domain)
 scripts/build_countries.py   makes countries.json and world.geojson from the Natural Earth map
+scripts/eval_summaries.py    checks the AI summaries on 30 real stories and saves a CSV to mark by hand
 ```
 
 ---
@@ -257,7 +294,7 @@ scripts/build_countries.py   makes countries.json and world.geojson from the Nat
 - **Sources fail independently.** Each source runs on its own. A failure is caught, logged and shown on screen as
   "having trouble, will retry", and the others carry on. GDELT calls are spaced 6 seconds apart, as GDELT asks.
 - **The rating is rule-based.** Anyone can check a rating by hand, it costs nothing to run, and it never invents
-  facts. Generated summaries can be plugged in later where the templates are.
+  facts. The AI summaries sit on top of it: they only change the wording of "What happened", never the rating.
 - **SQLite for now.** One file and nothing to install. Moving to PostgreSQL only means changing `database.py`.
 - **Scaling up later.** For much more traffic: move collection into its own worker with a queue, switch to
   PostgreSQL, cache API answers, and push updates to the browser with Server-Sent Events.

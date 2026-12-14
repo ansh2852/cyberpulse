@@ -1,0 +1,225 @@
+"""
+AI summaries: two plain-English sentences per story, written by a small AI model
+that runs on your own computer. Free, private, no account or key.
+
+How it works, step by step:
+  1. source_text()   collect the only text we have about the story: the headline, the news
+                     site's own short summary, or for a criminal claim, what the group posted.
+  2. ask_model()     send that text to Qwen3 4B through Ollama (a free program that runs AI
+                     models locally) with strict rules: two sentences, no jargon, and nothing
+                     that isn't in the text.
+  3. made_up_details()  check the answer. Any number, name, country or month in the summary
+                     that never appears in the source text counts as made up.
+  4. If the check finds anything, or the summary uses jargon, we throw it away and the app
+     shows the old template text instead. Same if Ollama isn't running. The app never breaks.
+  5. Good or bad, the result is saved in SQLite (ai_summaries table), so each story is only
+     sent to the model once. A fingerprint of the source text is saved too: if the text changes,
+     the story is summarised again.
+
+Summaries are made in the background after each news refresh. Web pages only read saved ones,
+so opening a story is never slowed down by the model.
+"""
+import hashlib
+import logging
+import os
+import re
+from datetime import datetime, timezone
+
+import httpx
+
+from . import database
+from .countries import find_countries, remove_countries
+
+log = logging.getLogger("cyberpulse")
+
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+MODEL = os.getenv("SUMMARY_MODEL", "qwen3:4b")
+ENABLED = os.getenv("AI_SUMMARIES", "on").lower() != "off"
+PROMPT_VERSION = "1"     # change this when the prompt changes, so old summaries are made again
+PER_ROUND = 30           # stories summarised after each refresh (about 2 to 4 seconds each on a laptop GPU)
+
+RULES = """You write short summaries of cyber attack news for ordinary people.
+Rules:
+1. Write exactly two sentences.
+2. Use only facts in the SOURCE TEXT. Never add a number, name, organisation, place or date that is not in it.
+3. Use plain English. Don't use technical words like ransomware, phishing, malware, DDoS, exploit,
+   vulnerability, zero-day, threat actor or breach. Say criminals, fake emails, harmful software,
+   security hole or data theft instead.
+4. If the source text is a criminal group's claim, say that the group claims it and it isn't confirmed.
+5. If something isn't in the text, don't guess. You may say it isn't known yet.
+Reply with the two sentences only."""
+
+# Words our users shouldn't see. A summary that uses one is thrown away.
+JARGON = re.compile(r"\b(ransomware|phishing|malware|ddos|exploit\w*|vulnerabilit\w*|zero-day|threat actors?|"
+                    r"botnet|infostealer|cve-\d+|apt\d*|payload|exfiltrat\w*)\b", re.IGNORECASE)
+
+
+class ModelUnavailable(Exception):
+    """Ollama isn't running, or the model isn't downloaded."""
+
+
+# ------------------------------------------------------------ 1. the source text
+
+def source_text(incident: dict) -> str:
+    """Everything we know about the story, as plain text. The model sees nothing else."""
+    if incident["kind"] == "ransomware":
+        details = incident.get("details") or ""
+        group = re.search(r"group: ([^.]+)\.", details)
+        sector = re.search(r"sector: ([^.]+)\.", details)
+        size = re.search(r"data size: ([^.]+?)\.(?:\s|$)", details)
+        description = re.sub(r"^group: [^.]+\.\s*(sector: [^.]+\.\s*)?(data size: [^.]*?\.\s)?", "", details).strip()
+        lines = ["This is a claim posted by a criminal group on its own website. It has not been confirmed.",
+                 f"Organisation the group says it attacked: {incident['title']}"]
+        if group:
+            lines.append(f"Group: {group.group(1)}")
+        if sector and sector.group(1) not in ("unknown", "Not Found"):
+            lines.append(f"Industry: {sector.group(1)}")
+        if size and size.group(1) not in ("unknown", "None"):
+            lines.append(f"Amount of data the group says it took: {size.group(1)}")
+        if description and description not in ("N/A",):
+            lines.append(f"What the group posted: {description[:800]}")
+        return "\n".join(lines)
+    lines = [f"Headline: {incident['title']}"]
+    if incident.get("site_summary"):
+        lines.append(f"What the news site says: {incident['site_summary']}")
+    return "\n".join(lines)
+
+
+def fingerprint(text: str) -> str:
+    return hashlib.sha1(f"{MODEL}|{PROMPT_VERSION}|{text}".encode()).hexdigest()[:16]
+
+
+# ------------------------------------------------------------ 2. asking the model
+
+def ask_model(text: str, timeout: float = 60) -> str:
+    """Send the source text to the local model and return its answer, tidied up."""
+    try:
+        response = httpx.post(f"{OLLAMA_URL}/api/chat", timeout=timeout, json={
+            "model": MODEL,
+            "messages": [{"role": "system", "content": RULES},
+                         {"role": "user", "content": f"SOURCE TEXT:\n{text}\n\nWrite the two-sentence summary."}],
+            "stream": False,
+            "think": False,  # Qwen3 can "think out loud" first; we only want the answer
+            "options": {"temperature": 0.2, "num_predict": 160},  # low temperature = less inventing
+        })
+    except httpx.HTTPError as error:
+        raise ModelUnavailable(f"can't reach Ollama at {OLLAMA_URL}: {type(error).__name__}") from error
+    if response.status_code == 404:
+        raise ModelUnavailable(f"model {MODEL} isn't downloaded. Run: ollama pull {MODEL}")
+    response.raise_for_status()
+    return tidy(response.json()["message"]["content"])
+
+
+def tidy(answer: str) -> str:
+    """Remove any <think> notes, squash spaces, and keep at most two sentences."""
+    answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.DOTALL)
+    answer = re.sub(r"\s+", " ", answer).strip().strip('"')
+    sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", answer)
+    return " ".join(sentences[:2])
+
+
+# ------------------------------------------------------------ 3. the made-up detail check
+
+MONTHS = ("january february march april may june july august september october november december "
+          "jan feb mar apr jun jul aug sep sept oct nov dec").split()
+# Capitalised words that are fine at the start of a sentence even if the source doesn't use them.
+EVERYDAY_WORDS = set("""the a an this that these those it its they their there it's he she we you if in on at
+for from with without after before during while when where what who how some many most more no not all
+any both each one only also but and or so as by of to criminals criminal hackers people customers users
+patients staff company companies organisation organisations group groups data details information
+services service systems system news reports report police officials nobody someone anyone everyone
+records files names emails details here such other another however although because since until
+isn't it's there's that's they're what's""".split())
+
+
+def _numbers(text: str) -> set[str]:
+    return {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+
+
+def made_up_details(summary: str, source: str) -> list[str]:
+    """Things in the summary that never appear in the source text.
+
+    Checks numbers (including years), countries, months and capitalised names. Each is
+    returned as 'kind: value', e.g. 'number: 14' or 'name: Medibank'.
+    """
+    flags = []
+    source_lower = source.lower()
+    source_words = set(re.findall(r"[a-z0-9]+", source_lower))
+
+    for number in sorted(_numbers(summary) - _numbers(source)):
+        flags.append(f"number: {number}")
+
+    for country in sorted(find_countries(summary) - find_countries(source)):
+        flags.append(f"country: {country}")
+
+    for month in re.findall(r"[A-Za-z]+", summary):
+        if month.lower() in MONTHS and month[0].isupper() and month.lower() not in source_words:
+            flags.append(f"date: {month}")
+
+    # Names and organisations: capitalised words the source never uses.
+    for sentence in re.split(r"(?<=[.!?])\s+", remove_countries(summary)):
+        words = re.findall(r"[A-Za-z][\w&'-]*", sentence)
+        for position, word in enumerate(words):
+            plain = re.sub(r"'s$", "", word)
+            if not plain[0].isupper() or plain.lower() in MONTHS:
+                continue
+            if position == 0 and plain.lower() in EVERYDAY_WORDS:
+                continue  # just the first word of the sentence
+            if plain.lower() in source_words or plain.lower() in source_lower:
+                continue
+            flags.append(f"name: {plain}")
+    return flags
+
+
+def uses_jargon(summary: str) -> list[str]:
+    return sorted({m.lower() for m in JARGON.findall(summary)})
+
+
+def is_safe_to_show(summary: str, source: str) -> tuple[bool, list[str]]:
+    """A summary is shown only if it has nothing made up and no jargon."""
+    problems = made_up_details(summary, source) + [f"jargon: {w}" for w in uses_jargon(summary)]
+    if not summary or len(summary) > 450:
+        problems.append("empty or too long")
+    return not problems, problems
+
+
+# ------------------------------------------------------------ 4 and 5. making and saving them
+
+def summarise_new_stories(incidents: list[dict], limit: int = PER_ROUND) -> int:
+    """Summarise stories that don't have a saved summary for their current text. Returns how many were made."""
+    if not ENABLED:
+        return 0
+    saved = database.saved_summaries([i["id"] for i in incidents])
+    made = 0
+    for incident in incidents:
+        if made >= limit:
+            break
+        text = source_text(incident)
+        hash_ = fingerprint(text)
+        if saved.get(incident["id"], {}).get("source_hash") == hash_:
+            continue  # already done for this exact text
+        try:
+            summary = ask_model(text)
+        except ModelUnavailable as error:
+            log.info("AI summaries skipped: %s", error)
+            return made  # no point trying the rest this round
+        except Exception as error:  # a single odd answer shouldn't stop the others
+            log.warning("AI summary failed for %s: %s", incident["id"], error)
+            continue
+        ok, problems = is_safe_to_show(summary, text)
+        database.save_summary(incident["id"], hash_, summary if ok else None, problems, MODEL,
+                              datetime.now(timezone.utc).isoformat())
+        made += 1
+    return made
+
+
+def summaries_for(incidents: list[dict]) -> dict[str, str]:
+    """The saved, checked AI summaries for these stories (story id -> summary).
+    A summary only counts if it was made from the story's current text."""
+    saved = database.saved_summaries([i["id"] for i in incidents])
+    result = {}
+    for incident in incidents:
+        row = saved.get(incident["id"])
+        if row and row["summary"] and row["source_hash"] == fingerprint(source_text(incident)):
+            result[incident["id"]] = row["summary"]
+    return result

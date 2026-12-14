@@ -30,6 +30,8 @@ export interface Story {
   rating_reasons: string[];
   rating_may_change: boolean;
   what_happened: string;
+  /** Two sentences written by a local AI model from the news site's own words, or null if there isn't a checked one. */
+  ai_summary: string | null;
   does_it_affect_me: string;
   what_to_do: string[];
   reported_by: number;

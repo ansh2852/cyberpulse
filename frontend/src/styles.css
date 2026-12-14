@@ -372,3 +372,10 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* The small line under an AI summary */
+.ai-note {
+  font-size: 0.78rem;
+  opacity: 0.65;
+  margin-top: 0.35rem;
+}

@@ -26,10 +26,18 @@ export default function StoryView({ story }: { story: Story }) {
         </p>
       </div>
 
-      <section>
-        <h3>What happened</h3>
-        <p>{story.what_happened}</p>
-      </section>
+      {story.ai_summary ? (
+        <section>
+          <h3>AI summary</h3>
+          <p>{story.ai_summary}</p>
+          <p className="ai-note">Written by a computer from the news site's own words. It can make mistakes, so check the full story for anything important.</p>
+        </section>
+      ) : (
+        <section>
+          <h3>What happened</h3>
+          <p>{story.what_happened}</p>
+        </section>
+      )}
       <section>
         <h3>Who's affected</h3>
         <p>{story.does_it_affect_me}</p>

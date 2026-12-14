@@ -59,6 +59,14 @@ def find_countries(text: str) -> set[str]:
     return found
 
 
+def remove_countries(text: str) -> str:
+    """The text with every country name blanked out (used by the AI summary check,
+    so "New Zealand" isn't also counted as an unknown name "Zealand")."""
+    for _, pattern in _patterns():
+        text = pattern.sub(" ", text)
+    return text
+
+
 def iso2_from_name(name: str) -> str | None:
     """Turn a country name (as GDELT writes it, e.g. 'Australia') into its code."""
     name = (name or "").strip().lower()
