@@ -1,0 +1,16 @@
+# Files Docker doesn't need to copy in. Keeps the build fast and keeps
+# local data and secrets out of the image.
+.git
+.github
+**/node_modules
+frontend/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+*.db
+.env
+INTERVIEW_NOTES.md
+summary_check*.csv
+docs
+scripts
+start.bat

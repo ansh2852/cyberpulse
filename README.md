@@ -31,6 +31,22 @@ C:\cyberpulse\start.bat
 After that, double-click `start.bat` whenever you want to use the app. It fetches the
 latest code, rebuilds, and starts the server at http://localhost:8000.
 
+### With Docker (one command)
+
+If you have [Docker](https://www.docker.com/products/docker-desktop/) installed:
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:8000. The collected news is kept in a Docker volume, so it survives
+a restart. If Ollama is running on your computer, the container uses it for AI summaries.
+To skip them, start it with `AI_SUMMARIES=off docker compose up --build` (on Windows
+PowerShell: `$env:AI_SUMMARIES="off"; docker compose up --build`).
+
+A plan for putting it online on AWS is in [docs/deploy-aws.md](docs/deploy-aws.md). It
+hasn't been deployed yet.
+
 ### How a change gets from GitHub to your computer
 
 1. A change is made to the code and saved as a **commit** (a snapshot with a short note).
@@ -319,6 +335,10 @@ frontend/
   public/world.geojson  country shapes (Natural Earth, public domain)
 scripts/build_countries.py   makes countries.json and world.geojson from the Natural Earth map
 scripts/eval_summaries.py    checks the AI summaries on 30 real stories and saves a CSV to mark by hand
+Dockerfile                   builds the web app, then packs it with the Python server into one image
+docker-compose.yml           runs that image with one command, with a volume for the database
+.github/workflows/tests.yml  runs the tests on GitHub on every push and pull request
+docs/deploy-aws.md           a plan for running it on one small AWS server (not deployed yet)
 ```
 
 ---

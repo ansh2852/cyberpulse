@@ -1,0 +1,22 @@
+# Start everything with one command:   docker compose up --build
+# Then open http://localhost:8000. Stop with Ctrl+C, or "docker compose down".
+services:
+  cyberpulse:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - cyberpulse-data:/data          # keeps the collected news between restarts
+    environment:
+      # Ollama runs on your computer, not inside the container.
+      # host.docker.internal is how a container reaches your computer.
+      OLLAMA_URL: http://host.docker.internal:11434
+      # AI summaries are on unless you start it with AI_SUMMARIES=off
+      # (the AWS plan does that, because a small server can't run the model).
+      AI_SUMMARIES: ${AI_SUMMARIES:-on}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # needed on Linux; Windows and Mac have it already
+    restart: unless-stopped
+
+volumes:
+  cyberpulse-data:
