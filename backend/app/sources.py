@@ -133,8 +133,14 @@ def fetch_gdelt(timespan: str = "30min", start: datetime | None = None, end: dat
 # ---------------------------------------------------------- ransomware.live
 
 def _parse_time(value: str) -> datetime:
-    """ransomware.live dates look like '2026-12-13 05:12:33.123456' or '2026-12-13'."""
-    value = (value or "").strip().replace("T", " ")
+    """ransomware.live dates look like '2026-12-13T05:12:33+00:00', '2026-12-13 05:12:33.123456' or '2026-12-13'."""
+    value = (value or "").strip()
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    except ValueError:
+        pass
+    value = value.replace("T", " ")
     for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
         try:
             return datetime.strptime(value[:26], fmt).replace(tzinfo=timezone.utc)

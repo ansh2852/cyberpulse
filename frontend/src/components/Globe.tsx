@@ -9,8 +9,8 @@ import { MeshPhongMaterial } from "three";
 import type { CountrySummary } from "../api";
 import { BAND_COLORS, GLOBE_NO_DATA } from "../colors";
 
-// A plain deep-blue sea; the coloured countries sit on top of it.
-const oceanMaterial = new MeshPhongMaterial({ color: "#0e1a2c", shininess: 6 });
+// A clear blue sea, lighter than the page behind it, so the globe stands out.
+const oceanMaterial = new MeshPhongMaterial({ color: "#173a63", emissive: "#0a1a2e", shininess: 14 });
 
 interface Feature {
   properties: { iso2: string; name: string };
@@ -31,6 +31,19 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
 
+  // Our own click check. The globe library treats even a 1-pixel wobble of a mouse
+  // or touchpad as a drag and ignores the click, so we count a press and release
+  // that moved less than 6 pixels as a click on the country under the pointer.
+  const hoveredRef = useRef<string | null>(null);
+  const pressedAt = useRef<{ x: number; y: number } | null>(null);
+  const lastPick = useRef({ code: "", time: 0 });
+  function pick(code: string) {
+    const now = Date.now();
+    if (lastPick.current.code === code && now - lastPick.current.time < 700) return; // same click seen twice
+    lastPick.current = { code, time: now };
+    onSelect(code);
+  }
+
   // Load the country shapes once.
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}world.geojson`).then((r) => r.json()).then((d) => setFeatures(d.features));
@@ -50,9 +63,10 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
   useEffect(() => {
     const controls = globeRef.current?.controls();
     if (!controls) return;
-    controls.autoRotate = !selected;
+    // Also stop while the pointer is over a country, so it doesn't slide away from under it.
+    controls.autoRotate = !selected && !hovered;
     controls.autoRotateSpeed = 0.35;
-  }, [selected, features]);
+  }, [selected, hovered, features]);
 
   // On small screens the camera sits further back, so the whole globe fits.
   const narrow = size.width < 640;
@@ -77,7 +91,18 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
   );
 
   return (
-    <div className="globe-box" ref={boxRef}>
+    <div
+      className="globe-box"
+      ref={boxRef}
+      onPointerDown={(e) => { pressedAt.current = { x: e.clientX, y: e.clientY }; }}
+      onPointerUp={(e) => {
+        const start = pressedAt.current;
+        pressedAt.current = null;
+        if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6 && hoveredRef.current) {
+          pick(hoveredRef.current);
+        }
+      }}
+    >
       <GlobeGL
         ref={globeRef}
         width={size.width}
@@ -85,12 +110,12 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
         backgroundColor="rgba(0,0,0,0)"
         globeMaterial={oceanMaterial}
         showAtmosphere
-        atmosphereColor="#3d6fd6"
-        atmosphereAltitude={0.16}
+        atmosphereColor="#5b8def"
+        atmosphereAltitude={0.2}
         polygonsData={features}
         polygonCapColor={(f) => colourOf(f as Feature)}
-        polygonSideColor={() => "rgba(8, 12, 20, 0.7)"}
-        polygonStrokeColor={() => "rgba(8, 12, 20, 0.9)"}
+        polygonSideColor={() => "rgba(10, 16, 26, 0.6)"}
+        polygonStrokeColor={() => "rgba(15, 22, 34, 0.85)"}
         // Lift the hovered and selected country a little so it stands out.
         polygonAltitude={(f) => {
           const code = (f as Feature).properties.iso2;
@@ -104,8 +129,12 @@ export default function Globe({ countries, rings, selected, onSelect }: Props) {
           return `<div class="globe-tip"><div class="globe-tip-name"><span class="fi fi-${c.flag}"></span> ${c.name}</div>`
             + `<div class="globe-tip-score"><span class="level-dot" style="background:${BAND_COLORS[c.band]}"></span>${score}</div></div>`;
         }}
-        onPolygonHover={(f) => setHovered(f ? (f as Feature).properties.iso2 : null)}
-        onPolygonClick={(f) => onSelect((f as Feature).properties.iso2)}
+        onPolygonHover={(f) => {
+          const code = f ? (f as Feature).properties.iso2 : null;
+          hoveredRef.current = code;
+          setHovered(code);
+        }}
+        onPolygonClick={(f) => pick((f as Feature).properties.iso2)}
         ringsData={rings}
         ringLat="lat"
         ringLng="lng"

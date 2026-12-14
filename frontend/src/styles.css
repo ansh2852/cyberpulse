@@ -3,7 +3,7 @@
    so every screen looks like it belongs to the same app. */
 
 :root {
-  --bg: #080c13;
+  --bg: #06080b;
   --surface: rgba(16, 21, 31, 0.92);
   --surface-solid: #10151f;
   --raised: #171e2b;
@@ -113,7 +113,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
 /* ---------- stage: globe or table, with the panel on top ---------- */
 .stage {
   position: relative; flex: 1; min-height: 0;
-  background: radial-gradient(ellipse at 40% 45%, #111b2c 0%, var(--bg) 65%);
+  background: radial-gradient(ellipse at 40% 45%, #0d1117 0%, var(--bg) 70%);
 }
 .globe-box { position: absolute; inset: 0 calc(var(--sheet-width) + 24px) 0 0; cursor: grab; }
 .globe-box:active { cursor: grabbing; }
