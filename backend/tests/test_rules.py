@@ -111,7 +111,7 @@ def test_once_history_exists_score_compares_with_own_normal():
     result = scoring.scores_for_week(incidents, now)
     assert not result["AU"]["still_learning"]
     assert result["US"]["score"] == 0              # a normal week scores 0
-    assert result["AU"]["news_part"] == 48         # (75+1)/(25+1) = 2.9x normal -> 48 of the 50 points
+    assert result["AU"]["score"] == 96             # (75+1)/(25+1) = 2.9x normal -> 96 of 100
 
 
 def test_gdelt_waits_and_tries_again_when_busy(monkeypatch):
@@ -273,3 +273,27 @@ def test_country_blamed_for_an_attack_is_not_the_victim():
     assert find_victim_countries("UK 'almost certain' Russia behind energy cyberattack, Burnham says") == {"GB"}
     assert find_victim_countries("UK blames China for attack on electoral commission") == {"GB"}
     assert find_victim_countries("Russia hit by cyberattack on its railways") == {"RU"}
+
+
+def test_one_severe_attack_outweighs_many_minor_stories():
+    """Ansh's rule: one very serious attack should beat lots of small ones."""
+    now = datetime(2026, 12, 13, tzinfo=timezone.utc)
+
+    def story(country, rating):
+        return {"kind": "news", "country": country, "rating": rating,
+                "published_at": (now - timedelta(days=1)).isoformat()}
+
+    incidents = ([story("AU", 5)]                        # one Severe attack: 81 points
+                 + [story("IN", 1) for _ in range(40)]   # forty Minor stories: 40 points
+                 + [story("FR", 2) for _ in range(5)])   # five Low stories: 15 points
+    result = scoring.scores_for_week(incidents, now)
+    assert result["AU"]["points_this_week"] == 81
+    assert result["AU"]["score"] > result["IN"]["score"] > result["FR"]["score"]
+    assert result["AU"]["serious_this_week"] == 1
+
+
+def test_too_few_points_is_not_enough_data():
+    now = datetime(2026, 12, 13, tzinfo=timezone.utc)
+    two_minor = [{"kind": "news", "country": "NZ", "rating": 1,
+                  "published_at": (now - timedelta(days=1)).isoformat()} for _ in range(2)]
+    assert scoring.scores_for_week(two_minor, now)["NZ"]["band"] == "Not enough data"

@@ -82,14 +82,15 @@ export default function CountryView({ country, onOpenStory }: Props) {
             </div>
           )}
           <dl className="facts">
-            <div><dt>News stories this week</dt><dd>{country.news_this_week ?? 0}</dd></div>
-            <div><dt>A normal week</dt><dd>{Math.round(country.news_normal_week ?? 0)}</dd></div>
-            <div><dt>Criminal claims this week</dt><dd>{country.ransomware_this_week ?? 0}</dd></div>
-            <div><dt>A normal week</dt><dd>{Math.round(country.ransomware_normal_week ?? 0)}</dd></div>
+            <div><dt>Attacks this week</dt><dd>{(country.news_this_week ?? 0) + (country.ransomware_this_week ?? 0)}</dd></div>
+            <div><dt>Serious or severe</dt><dd>{country.serious_this_week ?? 0}</dd></div>
+            <div><dt>Attack points this week</dt><dd>{country.points_this_week ?? 0}</dd></div>
+            <div><dt>A normal week</dt><dd>{Math.round(country.points_normal_week ?? 0)}</dd></div>
           </dl>
           <p className="muted small">
-            The level compares this week with the country's own normal week, so a big country isn't
-            marked high just for being big.
+            Each attack counts by how bad it is, and each level up counts three times as much, so one
+            severe attack outweighs many small ones. The level compares this week with the country's own
+            normal week, so a big country isn't marked high just for being big.
             {country.still_learning && " We don't have a few weeks of history yet, so for now it compares countries with each other."}
           </p>
           <ul className="caveats">{country.caveats.map((c) => <li key={c}>{c}</li>)}</ul>

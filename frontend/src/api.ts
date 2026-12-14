@@ -43,10 +43,11 @@ export interface Story {
 
 export interface CountryDetail extends CountrySummary {
   score_in_words: string;
-  news_part: number | null;
-  ransomware_part: number | null;
-  news_normal_week: number;
-  ransomware_normal_week: number;
+  /** Stories rated Serious (4) or Severe (5) this week. */
+  serious_this_week: number;
+  /** Each story counts by its rating: Minor 1, Low 3, Moderate 9, Serious 27, Severe 81. */
+  points_this_week: number;
+  points_normal_week: number;
   stories: Story[];
   story_count: number;
   caveats: string[];

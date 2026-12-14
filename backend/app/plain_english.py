@@ -82,13 +82,13 @@ def join_words(words: list[str]) -> str:
 def score_in_words(score: int | None, enough_data: bool) -> str:
     """The sentence shown under a country's score."""
     if not enough_data:
-        return "Not enough news this week to give a fair score. A quiet week isn't proof of safety."
+        return "Not enough attack news this week to give a fair score. A quiet week isn't proof of safety."
     if score >= 75:
-        return "Far more attack news than usual for this country this week."
+        return "Far more serious attack news than usual for this country this week."
     if score >= 50:
-        return "Much more attack news than usual for this country this week."
+        return "Much more serious attack news than usual for this country this week."
     if score >= 25:
-        return "A bit more attack news than usual for this country this week."
+        return "A bit more serious attack news than usual for this country this week."
     return "About the usual amount of attack news for this country, or less."
 
 

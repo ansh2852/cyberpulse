@@ -6,7 +6,7 @@
 
 Spin the globe, or search for a country by name, and see:
 
-- a **score from 0 to 100** for how much more attack activity the country has this week than its own normal
+- a **score from 0 to 100** for how much more serious attack news the country has this week than its own normal
 - this week's attacks, each with a **rating from 1 to 5** for how bad it is
 - for every attack: **what happened, does it affect me, and what to do**, with no tech jargon
 
@@ -127,23 +127,30 @@ pytest
 
 ### The country score (0 to 100)
 
-> "Each country's score shows how much more cyber attack news and ransomware activity it has this week
-> than its own normal, scaled from 0 to 100."
+> "Each country's score shows how much more serious attack news it has this week than its own normal,
+> scaled from 0 to 100."
 
-1. Count this week's attack news stories and ransomware claims for the country.
-2. Work out its normal week: the average of the previous 4 weeks.
-3. `surge = (this week + 1) / (normal week + 1)`. The +1 stops 0 → 1 story looking like a huge jump.
-4. Normal or less → 0, twice normal → 0.5, three times normal or more → 1.
-5. `score = 100 × (0.5 × news value + 0.5 × ransomware value)`.
+1. Turn each story's 1 to 5 rating into points. Each level up counts three times as much:
+   Minor 1, Low 3, Moderate 9, Serious 27, Severe 81. One severe attack outweighs dozens of minor stories.
+2. Add up the country's points for this week, news stories and criminal claims together.
+3. Work out its normal week: the average points of the previous 4 weeks.
+4. `surge = (this week + 1) / (normal week + 1)`. The +1 stops 0 → 1 point looking like a huge jump.
+5. `score = 100 × clamp((surge − 1) / 2, 0, 1)`: normal or less → 0, twice normal → 50, three times or more → 100.
 6. Bands: Low 0–24, Elevated 25–49, High 50–74, Severe 75–100. An arrow compares with last week.
-7. Fewer than 20 stories and no ransomware claims this week → **"Not enough data"** in grey,
+7. Fewer than 9 points this week (less than one Moderate attack) → **"Not enough data"** in grey,
    because a quiet week isn't proof of safety.
+
+Why points and not a count of stories: an earlier version counted stories, so a country with many small claims
+could look worse than one with a single attack on a supermarket chain. Weighting by the rating fixes that, and
+three times per level is steep enough that one Severe attack (81) beats forty Minor ones.
 
 Comparing each country with **itself** is what makes it fair: the US always has more news than New Zealand,
 but a week where New Zealand has three times its usual attack news is a big deal for New Zealand.
 
 Until the app has 2 weeks of history it can't know "normal", so for that first stretch it ranks countries
-against each other, and the country card says it's still learning. History starts on the day the app first
+against each other by points, and the country card says it's still learning. In that stretch the score is a
+position, not an amount: the country with the most points gets 100, so about a quarter of countries show Severe
+whatever kind of week it is. History starts on the day the app first
 collected news, not at the oldest story it has: a feed can contain a months-old article, and counting from that
 made every country look like it had a quiet "normal" week and a huge jump this week.
 

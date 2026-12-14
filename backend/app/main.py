@@ -26,7 +26,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import database, demo_data, plain_english, scoring, sources, summaries
 from .countries import all_countries, by_iso2
-from .rating import rate_attack
+from .rating import rate_story
 
 log = logging.getLogger("cyberpulse")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
@@ -156,8 +156,7 @@ def attack_card(incident: dict, ai_summary: str | None = None) -> dict:
     """Everything the web app shows for one attack, in plain words.
     ai_summary is the checked AI summary if there is one; otherwise the app shows what_happened."""
     text = f"{incident['title']} {incident.get('details') or ''}"
-    rating = rate_attack(text, is_ransomware_claim=incident["kind"] == "ransomware",
-                         reported_by=incident.get("source_count") or 1)
+    rating = rate_story(incident)
     return {
         "id": incident["id"],
         "country": incident["country"],

@@ -207,3 +207,15 @@ def result(rating: int, reasons: list[str], unknowns: list[str], taken: list[str
         "unknown": unknowns,
         "data_taken": taken,
     }
+
+
+def rate_story(incident: dict) -> dict:
+    """rate_attack for a saved story, the same way the story card does it."""
+    text = f"{incident.get('title') or ''} {incident.get('details') or ''}"
+    return rate_attack(text, is_ransomware_claim=incident.get("kind") == "ransomware",
+                       reported_by=incident.get("source_count") or 1)
+
+
+# How much one story adds to its country's score. Each level up counts three times as much,
+# so one Severe attack (81) outweighs dozens of Minor stories (1 each).
+POINTS = {1: 1, 2: 3, 3: 9, 4: 27, 5: 81}
