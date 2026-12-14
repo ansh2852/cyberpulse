@@ -217,7 +217,26 @@ To switch summaries off completely, set `AI_SUMMARIES=off`. To try another model
 
 **Checking quality:** `python scripts/eval_summaries.py` takes 30 real stories, makes a fresh summary of each,
 flags made-up details automatically and saves `summary_check.csv` with columns for a person to mark each summary
-as accurate (y/n) and clear (1 to 5). Results will go here once the 30 have been marked by hand.
+as accurate (y/n) and clear (1 to 5).
+
+**Results** (30 different real stories, 20 news and 10 criminal claims, `qwen3:4b-instruct` on an RTX 3050
+laptop GPU, December 2026, each summary checked by hand against its source):
+
+| What was measured | Result |
+|---|---|
+| Accurate (everything in it is backed by the source) | 26 of 30 (87%) |
+| Clear to an ordinary reader | 4.0 out of 5 on average |
+| Passed the automatic made-up detail check | 29 of 30 (97%) |
+| Would be shown in the app (no made-up details, no jargon, not cut off) | 25 of 30 |
+| Accurate among the ones the app would show | 21 of 25 (84%) |
+| Time per summary | about 5.6 seconds |
+
+The automatic check caught none of the 4 inaccurate summaries. Each one got a relationship wrong using
+words that were all in the source: it called the spyware maker part of the lab that reported it, said a
+group "attacked the website" when the claim only listed a web address (twice), and added a goal the source
+never gave. Its one flag was a false alarm ("1 million" against "1,000,000"). So the check stops invented
+numbers, names and places, but it can't replace a person reading the summary, which is why the story screen
+labels it "AI summary" and says it can make mistakes.
 
 ### No jargon for users
 
