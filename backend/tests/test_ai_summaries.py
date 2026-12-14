@@ -80,6 +80,16 @@ def test_model_notes_are_removed_and_only_two_sentences_kept():
     assert summaries.tidy("<think>Let me think.</think> First one. Second one. Third one.") == "First one. Second one."
 
 
+def test_thinking_without_an_opening_tag_is_removed():
+    assert summaries.tidy("We need two sentences.</think>Medibank lost records. Names were taken.") == \
+        "Medibank lost records. Names were taken."
+
+
+def test_model_thinking_aloud_is_not_shown():
+    ok, problems = summaries.is_safe_to_show("We are to summarise the source text. Medibank lost records.", SOURCE)
+    assert not ok and "thinking aloud" in problems[-1]
+
+
 # ---- what the model reads
 
 def test_news_sites_own_summary_is_kept_but_google_news_snippet_is_not():

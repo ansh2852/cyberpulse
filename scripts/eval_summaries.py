@@ -2,7 +2,7 @@
 Checks how often the AI summaries make things up, on 30 real stories.
 
     1. Run the app for a while first, so the database has real stories.
-    2. Start Ollama and download the model once:   ollama pull qwen3:4b
+    2. Start Ollama and download the model once:   ollama pull qwen3:4b-instruct
     3. From the project folder:                    python scripts/eval_summaries.py
 
 What it does:

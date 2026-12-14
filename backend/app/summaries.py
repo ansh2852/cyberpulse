@@ -5,7 +5,7 @@ that runs on your own computer. Free, private, no account or key.
 How it works, step by step:
   1. source_text()   collect the only text we have about the story: the headline, the news
                      site's own short summary, or for a criminal claim, what the group posted.
-  2. ask_model()     send that text to Qwen3 4B through Ollama (a free program that runs AI
+  2. ask_model()     send that text to Qwen3 4B (instruct version) through Ollama (a free program that runs AI
                      models locally) with strict rules: two sentences, no jargon, and nothing
                      that isn't in the text.
   3. made_up_details()  check the answer. Any number, name, country or month in the summary
@@ -33,7 +33,9 @@ from .countries import find_countries, remove_countries
 log = logging.getLogger("cyberpulse")
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
-MODEL = os.getenv("SUMMARY_MODEL", "qwen3:4b")
+# The "instruct" version answers straight away. Plain "qwen3:4b" is a thinking model that writes
+# out its reasoning first and ignores think=false, so its answers can't be used here.
+MODEL = os.getenv("SUMMARY_MODEL", "qwen3:4b-instruct")
 ENABLED = os.getenv("AI_SUMMARIES", "on").lower() != "off"
 PROMPT_VERSION = "1"     # change this when the prompt changes, so old summaries are made again
 PER_ROUND = 30           # stories summarised after each refresh (about 2 to 4 seconds each on a laptop GPU)
@@ -111,8 +113,10 @@ def ask_model(text: str, timeout: float = 60) -> str:
 
 
 def tidy(answer: str) -> str:
-    """Remove any <think> notes, squash spaces, and keep at most two sentences."""
+    """Remove any thinking notes, squash spaces, and keep at most two sentences."""
     answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.DOTALL)
+    if "</think>" in answer:  # thinking models sometimes leave out the opening tag
+        answer = answer.rsplit("</think>", 1)[1]
     answer = re.sub(r"\s+", " ", answer).strip().strip('"')
     sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", answer)
     return " ".join(sentences[:2])
@@ -175,9 +179,17 @@ def uses_jargon(summary: str) -> list[str]:
     return sorted({m.lower() for m in JARGON.findall(summary)})
 
 
+# How a model's reasoning starts, as opposed to a summary of a news story.
+THINKING_ALOUD = re.compile(r"^(we are|we need|we have|i need|i will|i'll|let me|let's|okay|ok,|alright|"
+                            r"first,|so,|hmm|the user|the task|the source text|here is|here's|summary:)",
+                            re.IGNORECASE)
+
+
 def is_safe_to_show(summary: str, source: str) -> tuple[bool, list[str]]:
-    """A summary is shown only if it has nothing made up and no jargon."""
+    """A summary is shown only if it has nothing made up, no jargon, and isn't the model thinking aloud."""
     problems = made_up_details(summary, source) + [f"jargon: {w}" for w in uses_jargon(summary)]
+    if THINKING_ALOUD.match(summary or ""):
+        problems.append("not a summary: the model was thinking aloud")
     if not summary or len(summary) > 450:
         problems.append("empty or too long")
     return not problems, problems

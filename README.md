@@ -187,7 +187,7 @@ There is no account, no API key and no cost, and no story text leaves your compu
 **Turning it on (once):**
 
 1. Install Ollama from ollama.com. It starts by itself in the background.
-2. In a terminal: `ollama pull qwen3:4b` (about 2.5 GB).
+2. In a terminal: `ollama pull qwen3:4b-instruct` (about 2.5 GB). Use the `instruct` version: plain `qwen3:4b` is now a "thinking" model that writes out its reasoning before every answer and can't be switched off.
 3. Start CyberPulse as usual. After each news refresh it summarises up to 30 new stories.
 
 If Ollama isn't running, nothing breaks: the story screen shows the usual "What happened" text instead.
