@@ -23,8 +23,11 @@ export default function AboutDialog({ open, onClose }: { open: boolean; onClose:
         </div>
 
         <h3>The colours on the globe</h3>
-        <p>Each country is compared with its own normal week, not with other countries. A country turns
-          orange or red when it has much more cyber attack news than usual.</p>
+        <p>Each story counts more the worse it is (a 5 counts as much as 81 stories rated 1), so one severe
+          attack outweighs many small ones. A country turns orange or red when its attack news is much more
+          serious than in its own normal week. For the first two weeks there's no normal week yet, so the
+          colours rank countries against each other. A country needs a little news before it gets a colour,
+          so one small story can't paint it red.</p>
         <ul className="about-legend">
           {BAND_ORDER.map((b) => (
             <li key={b}><span className="level-dot" style={{ background: BAND_COLORS[b] }} /> {b}</li>

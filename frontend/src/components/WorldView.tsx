@@ -1,5 +1,5 @@
 // What you see before picking a country: the biggest stories from the last two days,
-// and a second tab ranking countries by how unusual their week has been.
+// and a second tab ranking countries by how serious their week has been.
 import { useState } from "react";
 import type { CountrySummary, Story, WorldOverview } from "../api";
 import { LevelPill, SkeletonRows } from "./Severity";
@@ -16,6 +16,7 @@ interface Props {
 export default function WorldView({ world, countries, byCode, onOpenStory, onSelectCountry }: Props) {
   const [tab, setTab] = useState<"stories" | "countries">("stories");
   const ranked = countries.filter((c) => c.score !== null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const learning = ranked.some((c) => c.still_learning);
 
   return (
     <div className="world">
@@ -41,7 +42,11 @@ export default function WorldView({ world, countries, byCode, onOpenStory, onSel
         )
       ) : (
         <div role="tabpanel">
-          <p className="list-note">Ranked by how much more attack news each country has than in a normal week.</p>
+          <p className="list-note">
+            {learning
+              ? "Ranked by how serious each country's attack news is this week. Countries with too little news aren't ranked."
+              : "Ranked by how much more serious each country's attack news is than in a normal week."}
+          </p>
           <ol className="country-list">
             {ranked.map((c, i) => (
               <li key={c.iso2}>
