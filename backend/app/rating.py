@@ -3,8 +3,12 @@ How bad is one attack for ordinary people? A rating from 1 to 5.
 
 Every attack starts at 1 and gains points from five questions. The total is capped at 5.
 
-  Who was hit?                    an essential service (hospital, government,
-                                  bank, energy, transport, telecoms, school): +1
+  Who was hit?                    a health, power, water or transport service
+                                  that is disrupted (hospital systems down,
+                                  ambulances diverted, power cut): +2
+                                  any other essential service (government,
+                                  bank, telecoms, school, or one of those
+                                  above with no disruption): +1
   How many people?                over 1 million: +2     10,000 to 1 million: +1
   What was taken?                 health, ID, bank details or passwords: +2
                                   home addresses, birth dates or identities: +1
@@ -39,6 +43,14 @@ ESSENTIAL_SERVICES = (
     r"cyber command|police|court|\benergy\b|electricity|power (grid|company|plant)|utility|utilities|water (supply|utility|company)|"
     r"\bgas\b|airport|airline|\brail|railway|\bport of|\bbank\b|credit union|insurer|insurance|pension|"
     r"retirement|telecom|telco|mobile network|school|universit|college|supermarket"
+)
+# The services people need to stay safe and healthy. When one of these stops working it counts
+# double, because the outage can put lives at risk. A data leak at an energy company doesn't:
+# the lights stay on.
+LIFE_CRITICAL = (
+    r"hospital|clinic|pharmac|healthcare|medical cent|health ?(service|system|board|department)|\bnhs\b|"
+    r"ambulance|emergency services|\benergy\b|electricity|power (grid|company|plant)|"
+    r"water (supply|utility|company)|\bgas\b|airport|airline|\brail|railway|\bport of"
 )
 # ransomware.live gives each victim an industry. These are the essential ones.
 ESSENTIAL_SECTORS = {"healthcare", "government & defense", "financial services", "energy", "transportation",
@@ -75,7 +87,8 @@ PERSONAL_DATA = {
 # ---- 4. Is it hurting people right now?
 HARM_NOW = (r"outage|offline|shut(s|ting)? down|\bhalt|locked out|\bbars?\b .{0,40}\bfrom|unable to|can'?t access|"
             r"cannot access|(services?|systems?|sites?|websites?|apps?|shopping|banking|online|network) (are |is |was |went |goes )?down|shelves|cancel(s|led|ling)? "
-            r"(flights|surgeries|appointments|operations)|grounded|disruption to|disrupting|disrupts|delays")
+            r"(flights|surgeries|appointments|operations)|grounded|disruption to|disrupting|disrupts|delays|"
+            r"diverted|divert(s|ing)? (patients|ambulances)|without (power|electricity|water|heating)|blackout")
 
 # ---- Stories that aren't an attack on anyone
 NOT_AN_ATTACK = (r"\barrest|\bseize|\bseized|takedown|taken down|charged|sentenced|extradit|dismantl|convicted|jailed|"
@@ -145,6 +158,8 @@ def rate_attack(text: str, is_ransomware_claim: bool = False, reported_by: int =
     if is_ransomware_claim:
         if claimed_sector(text) in ESSENTIAL_SECTORS:
             add(1, f"An essential service was hit: {claimed_sector(text)}")
+    elif has(LIFE_CRITICAL, text) and has(HARM_NOW, text):
+        add(2, "A health, power, water or transport service was disrupted")
     elif has(ESSENTIAL_SERVICES, text):
         add(1, "An essential service was hit")
 

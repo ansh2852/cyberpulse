@@ -160,7 +160,8 @@ Every attack starts at 1 and gains points from five questions. Capped at 5.
 
 | Question | Points |
 |---|---|
-| An essential service was hit (hospital, government, bank, energy, transport, telecoms, school) | +1 |
+| A health, power, water or transport service stopped working (hospital systems down, ambulances diverted, power cut) | +2 |
+| Any other essential service was hit (government, bank, telecoms, school, or one of the above with no outage) | +1 |
 | Over 1 million people affected ("millions" counts too) | +2 |
 | 10,000 to 1 million people ("thousands" counts too) | +1 |
 | Health records, ID documents, bank details or passwords taken | +2 |

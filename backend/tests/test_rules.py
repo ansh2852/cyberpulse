@@ -297,3 +297,17 @@ def test_too_few_points_is_not_enough_data():
     two_minor = [{"kind": "news", "country": "NZ", "rating": 1,
                   "published_at": (now - timedelta(days=1)).isoformat()} for _ in range(2)]
     assert scoring.scores_for_week(two_minor, now)["NZ"]["band"] == "Not enough data"
+
+
+def test_a_hospital_or_power_outage_counts_more_than_a_council_outage():
+    hospital = rate_attack("Ransomware shuts down systems at regional hospital")
+    council = rate_attack("Ransomware shuts down systems at regional council")
+    assert hospital["rating"] == council["rating"] + 1
+    assert "A health, power, water or transport service was disrupted" in hospital["reasons"]
+    assert rate_attack("Hospital ransomware attack forces ambulances to be diverted")["rating"] == 4
+
+
+def test_a_data_leak_at_an_energy_company_is_not_a_power_cut():
+    r = rate_attack("Origin Energy confirms customer data accessed by cyberattack on subsidiary 1Bill")
+    assert "An essential service was hit" in r["reasons"]
+    assert "A health, power, water or transport service was disrupted" not in r["reasons"]
