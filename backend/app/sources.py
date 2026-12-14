@@ -13,6 +13,7 @@ them saved examples without going online.
 """
 import hashlib
 import re
+import time
 from datetime import datetime, timezone
 
 import httpx
@@ -99,6 +100,21 @@ def parse_gdelt(data: dict) -> list[dict]:
     return incidents
 
 
+def get_politely(url: str, params: dict, tries: int = 3) -> httpx.Response:
+    """GET a page, and if the site says "too many requests" (429), wait and try again.
+
+    GDELT is free and busy, so it sometimes turns us away even on the first call.
+    We wait 10 seconds, then 20, before giving up until the next refresh.
+    """
+    for attempt in range(tries):
+        response = httpx.get(url, params=params, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
+        if response.status_code != 429 or attempt == tries - 1:
+            break
+        time.sleep(10 * (attempt + 1))
+    response.raise_for_status()
+    return response
+
+
 def fetch_gdelt(timespan: str = "30min", start: datetime | None = None, end: datetime | None = None) -> list[dict]:
     """Ask GDELT for the latest cyber headlines (up to 250 per call)."""
     params = {"query": GDELT_QUERY, "mode": "artlist", "format": "json",
@@ -108,8 +124,7 @@ def fetch_gdelt(timespan: str = "30min", start: datetime | None = None, end: dat
         params["enddatetime"] = end.strftime("%Y%m%d%H%M%S")
     else:
         params["timespan"] = timespan
-    response = httpx.get(GDELT_URL, params=params, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
-    response.raise_for_status()
+    response = get_politely(GDELT_URL, params)
     if not response.text.strip():
         return []  # GDELT sends an empty reply when nothing matched
     return parse_gdelt(response.json())

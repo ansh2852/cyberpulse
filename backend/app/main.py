@@ -53,28 +53,41 @@ def run_source(name: str, fetch):
 
 
 def backfill_news():
-    """On the very first run, fetch the past 7 days one day at a time (250 stories per call)."""
+    """On the very first run, fetch the past 7 days one day at a time (250 stories per call).
+
+    If one day fails, we keep the days we already have instead of throwing them away.
+    """
     end = datetime.now(timezone.utc)
     collected = []
     for day in range(7):
         start = end - timedelta(days=1)
-        collected += sources.fetch_gdelt(start=start, end=end)
+        try:
+            collected += sources.fetch_gdelt(start=start, end=end)
+        except Exception as error:
+            if not collected:
+                raise  # nothing at all yet, so count this run as failed and try again soon
+            log.warning("gdelt: stopped the 7-day catch-up early: %s", error)
+            break
         end = start
         time.sleep(6)  # GDELT asks for at most one request every 5 seconds
     return collected
 
 
-def refresh_all():
+def news_never_loaded() -> bool:
     statuses = {s["source"]: s for s in database.source_statuses()}
-    first_run = not (statuses.get("gdelt") or {}).get("last_success")
-    run_source("gdelt", backfill_news if first_run else lambda: sources.fetch_gdelt("30min"))
+    return not (statuses.get("gdelt") or {}).get("last_success")
+
+
+def refresh_all():
+    run_source("gdelt", backfill_news if news_never_loaded() else lambda: sources.fetch_gdelt("30min"))
     run_source("ransomware.live", sources.fetch_ransomware)
 
 
 async def refresh_forever():
     while True:
         await asyncio.to_thread(refresh_all)  # run the slow network calls off the main thread
-        await asyncio.sleep(REFRESH_MINUTES * 60)
+        # Until the news has loaded once, try again after 2 minutes rather than 15.
+        await asyncio.sleep((2 if news_never_loaded() else REFRESH_MINUTES) * 60)
 
 
 @asynccontextmanager

@@ -112,3 +112,19 @@ def test_once_history_exists_score_compares_with_own_normal():
     assert not result["AU"]["still_learning"]
     assert result["US"]["score"] == 0              # a normal week scores 0
     assert result["AU"]["news_part"] == 48         # (75+1)/(25+1) = 2.9x normal -> 48 of the 50 points
+
+
+def test_gdelt_waits_and_tries_again_when_busy(monkeypatch):
+    """A "too many requests" reply should be retried, not treated as a failed run."""
+    import httpx
+    from app import sources
+
+    replies = [429, 200]
+
+    def fake_get(url, params, timeout, headers):
+        return httpx.Response(replies.pop(0), request=httpx.Request("GET", url), text="")
+
+    monkeypatch.setattr(sources.httpx, "get", fake_get)
+    monkeypatch.setattr(sources.time, "sleep", lambda seconds: None)
+    assert sources.fetch_gdelt("30min") == []
+    assert replies == []  # both replies were used, so it really asked twice
