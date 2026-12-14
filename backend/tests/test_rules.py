@@ -187,3 +187,43 @@ def test_same_headline_on_two_sites_is_one_story_reported_twice():
     two = [dict(one[0], site="www.smh.com.au", source="SMH")]
     merged = count_sites(one + two)
     assert len(merged) == 1 and merged[0]["source_count"] == 2
+
+
+# ---- the rating on real kinds of story (December 2026 headlines)
+
+def test_police_action_is_not_an_attack():
+    assert rate_attack("Police seize Chaos ransomware sites, confirm link to BlackSuit")["rating"] == 1
+
+
+def test_bank_in_a_company_name_is_not_stolen_bank_details():
+    r = rate_attack("Regional Australia Bank is investigating a cyber security incident")
+    assert "bank details" not in r["data_taken"]
+    assert "An essential service was hit" in r["reasons"]
+
+
+def test_millions_locked_out_of_a_pension_service_is_severe():
+    r = rate_attack("Cyberattack on investment giant Principal bars millions from accessing retirement accounts")
+    assert r["rating"] == 5 and "Millions of people affected" in r["reasons"]
+
+
+def test_security_hole_already_used_by_attackers_counts_more():
+    used = rate_attack("F5 warns of BIG-IP zero-days exploited in attacks")["rating"]
+    not_used = rate_attack("Unpatched orjson library flaws allow code execution")["rating"]
+    assert used > not_used
+
+
+def test_widely_reported_story_gets_a_point():
+    text = "Woolworths takes $180m sales hit after cyberattack"
+    assert rate_attack(text, reported_by=9)["rating"] == rate_attack(text)["rating"] + 1
+
+
+def test_unconfirmed_claim_never_goes_above_3():
+    details = "group: Inception. sector: Healthcare. data size: 1.8 TB. patient-linked rows and SSNs"
+    r = rate_attack(f"Arthrex {details}", is_ransomware_claim=True)
+    assert r["rating"] == 3 and any("isn't confirmed" in reason for reason in r["reasons"])
+
+
+def test_marketing_words_in_a_claim_are_not_stolen_data():
+    details = "group: Scarlettgroup. sector: Healthcare. data size: unknown. improving the health of mothers"
+    r = rate_attack(f"March of Dimes {details}", is_ransomware_claim=True)
+    assert r["data_taken"] == [] and r["rating"] == 2

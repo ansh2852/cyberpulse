@@ -131,7 +131,8 @@ def source_label(incident: dict) -> str:
 def attack_card(incident: dict) -> dict:
     """Everything the web app shows for one attack, in plain words."""
     text = f"{incident['title']} {incident.get('details') or ''}"
-    rating = rate_attack(text, is_ransomware_claim=incident["kind"] == "ransomware")
+    rating = rate_attack(text, is_ransomware_claim=incident["kind"] == "ransomware",
+                         reported_by=incident.get("source_count") or 1)
     return {
         "id": incident["id"],
         "country": incident["country"],

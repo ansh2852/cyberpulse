@@ -32,8 +32,10 @@ export default function AboutDialog({ open, onClose }: { open: boolean; onClose:
         </ul>
 
         <h3>How bad is each story</h3>
-        <p>Every story gets 1 to 5. It goes up when many people are affected, when sensitive details
-          like health or bank records are taken, and when the attack is still going on.</p>
+        <p>Every story gets 1 to 5. It goes up when an essential service like a hospital or bank is hit,
+          when many people are affected, when sensitive details like health or bank records are taken, when
+          people can't use a service right now, and when many news sites report it. Unconfirmed claims stop
+          at 3, and police arrests or advice stay at 1.</p>
 
         <h3>Unconfirmed stories</h3>
         <p>Some stories are claims posted by criminal groups. They haven't been confirmed by the

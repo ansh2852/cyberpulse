@@ -143,19 +143,40 @@ against each other, and the country card says it's still learning.
 
 ### The attack rating (1 to 5)
 
-Every attack starts at 1 and gains points. Capped at 5.
+Every attack starts at 1 and gains points from five questions. Capped at 5.
 
 | Question | Points |
 |---|---|
-| Over 1 million people affected | +2 |
-| 10,000 to 1 million | +1 |
+| An essential service was hit (hospital, government, bank, energy, transport, telecoms, school) | +1 |
+| Over 1 million people affected ("millions" counts too) | +2 |
+| 10,000 to 1 million people ("thousands" counts too) | +1 |
 | Health records, ID documents, bank details or passwords taken | +2 |
-| Home addresses or birth dates taken | +1 |
-| Still happening (services down, or a ransom demand) | +1 |
+| Home addresses, birth dates or identity details taken | +1 |
+| Hurting people right now (services down, systems shut, people locked out) | +1 |
+| Reported by 5 or more news sites | +1 |
+
+Three kinds of story are handled differently:
+
+- **Criminal groups' claims** aren't confirmed, so they stop at 3. Instead of the number of people we use what
+  ransomware.live tells us: the victim's industry (healthcare, government...) and how much data the criminals say
+  they took (over 100 GB: +1, over 1 TB: +2).
+- **Security holes** get +2 if attackers are already using them, +1 if called critical.
+- **Stories that aren't an attack on anyone** (police arrests, reports, advice) stay at 1.
+
+Data words must be about data: "Regional Australia Bank was hacked" is a bank being hit, not stolen bank details.
 
 Anything not in the text counts as 0, and the card says "the rating may change as we learn more".
 Labels: 1 Minor, 2 Low, 3 Moderate, 4 Serious, 5 Severe.
-Example: 14 million records with addresses and birth dates, online shopping down → 1 + 2 + 1 + 1 = **5 Severe**.
+
+Examples:
+- 14 million records with addresses and birth dates, online shopping down → 1 + 2 + 1 + 1 = **5 Severe**.
+- "Cyberattack on investment giant Principal bars millions from accessing retirement accounts"
+  → 1 + 1 (pension service) + 2 (millions) + 1 (locked out) = **5 Severe**.
+- "Police seize Chaos ransomware sites" → **1 Minor** (not an attack on anyone).
+
+**How we checked it.** We rated 28 real stories and claims from 13 and 14 December 2026 by hand, then compared.
+The first version was off by 1.4 points on average (it rated a pension service locking out millions as 1, and a
+police raid as 2). This version is off by 0.5, and never by more than 2. The check lives in `backend/tests/`.
 
 ### No jargon for users
 

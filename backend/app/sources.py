@@ -174,7 +174,9 @@ def parse_ransomware(victims: list[dict]) -> list[dict]:
             "source": "ransomware.live",
             "published_at": _parse_time(v.get("discovered") or v.get("attackdate") or "").isoformat(),
             # Kept for the rating and the "details" fold, never shown as the headline.
-            "details": f"group: {group}. {v.get('description') or ''}".strip(),
+            # The rating reads the victim's industry and the criminals' claimed data size from here.
+            "details": (f"group: {group}. sector: {v.get('activity') or 'unknown'}. "
+                        f"data size: {v.get('data_size') or 'unknown'}. {v.get('description') or ''}").strip(),
         })
     return incidents
 
