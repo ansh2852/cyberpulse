@@ -1,5 +1,7 @@
 # CyberPulse
 
+[![Tests](https://github.com/ansh2852/cyberpulse/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ansh2852/cyberpulse/actions/workflows/tests.yml)
+
 **Cyber attack news from every country, on a globe you can spin, in plain words.**
 
 ![CyberPulse: a globe coloured by how serious each country's attack news is this week, with the top stories beside it](docs/globe.png)

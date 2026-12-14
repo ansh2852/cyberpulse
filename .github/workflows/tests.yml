@@ -1,0 +1,30 @@
+# Runs the Python tests on GitHub's computers every time code is pushed,
+# and on every pull request, so a broken change shows up straight away.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      # 1. Download this repository's code onto the test computer.
+      - uses: actions/checkout@v4
+
+      # 2. Install Python. Pinned to 3.11, the oldest version the README says works.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 3. Install the same packages the app uses, from requirements.txt.
+      - run: pip install -r requirements.txt
+
+      # 4. Run every test. If any test fails, this step fails and the badge turns red.
+      - run: python -m pytest -v
