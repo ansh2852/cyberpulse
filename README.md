@@ -15,9 +15,33 @@ It starts with cyber security, and the code is laid out so other kinds of news c
 
 ## How to run it on your computer
 
-You need **Python 3.11+** and **Node.js 18+**.
+You need **Python 3.11+**, **Node.js 18+** and **Git**.
 
-### 1. Start the Python server
+### The quick way on Windows
+
+```powershell
+git clone https://github.com/ansh2852/cyberpulse.git C:\cyberpulse
+C:\cyberpulse\start.bat
+```
+
+After that, double-click `start.bat` whenever you want to use the app. It fetches the
+latest code, rebuilds, and starts the server at http://localhost:8000.
+
+### How a change gets from GitHub to your computer
+
+1. A change is made to the code and saved as a **commit** (a snapshot with a short note).
+2. The commit is **pushed** to the GitHub repository, which keeps every version.
+3. On your computer, `git pull` downloads only what changed since your last pull.
+4. The web app is **built** again (`npm run build`), because the browser runs the built
+   files in `frontend/dist`, not the TypeScript source.
+5. The server is **restarted**, so the new Python code is loaded.
+
+`start.bat` does steps 3 to 5 for you. Your collected news (`backend/cyberpulse.db`) is
+never touched by an update, because it isn't part of the repository.
+
+### Step by step, on any computer
+
+#### 1. Start the Python server
 
 ```bash
 cd backend
@@ -38,7 +62,7 @@ DEMO_DATA=true uvicorn app.main:app --reload          # Windows PowerShell: $env
 
 The sample uses made-up organisations, and the page shows a "Sample data" label the whole time.
 
-### 2. Start the web app (in a second terminal)
+#### 2. Start the web app (in a second terminal)
 
 ```bash
 cd frontend
@@ -48,7 +72,7 @@ npm run dev
 
 Open http://localhost:5173.
 
-### Or run it as one server
+#### Or run it as one server
 
 ```bash
 cd frontend && npm run build          # makes frontend/dist
