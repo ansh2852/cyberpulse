@@ -2,7 +2,7 @@
 import type { CountrySummary, Status } from "../api";
 import { timeAgo } from "../api";
 import CountrySearch from "./CountrySearch";
-import { GlobeIcon, InfoIcon, ListIcon, Logo } from "./icons";
+import { AskIcon, GlobeIcon, InfoIcon, ListIcon, Logo } from "./icons";
 
 interface Props {
   countries: CountrySummary[];
@@ -13,6 +13,7 @@ interface Props {
   onHome: () => void;
   onToggleView: (list: boolean) => void;
   onAbout: () => void;
+  onAsk: (() => void) | null; // null when there's no server to ask (the static demo)
 }
 
 export function StatusChip({ status }: { status: Status | null }) {
@@ -37,7 +38,7 @@ export function StatusChip({ status }: { status: Status | null }) {
   );
 }
 
-export default function TopBar({ countries, status, listView, canShowGlobe, onSelect, onHome, onToggleView, onAbout }: Props) {
+export default function TopBar({ countries, status, listView, canShowGlobe, onSelect, onHome, onToggleView, onAbout, onAsk }: Props) {
   return (
     <header className="topbar">
       <a className="brand" href="#/" onClick={(e) => { e.preventDefault(); onHome(); }} aria-label="CyberPulse home">
@@ -52,6 +53,11 @@ export default function TopBar({ countries, status, listView, canShowGlobe, onSe
             <button role="radio" aria-checked={!listView} onClick={() => onToggleView(false)}><GlobeIcon size={15} /> Globe</button>
             <button role="radio" aria-checked={listView} onClick={() => onToggleView(true)}><ListIcon size={15} /> List</button>
           </div>
+        )}
+        {onAsk && (
+          <button className="ask-button" onClick={onAsk} title="Ask a question about the news">
+            <AskIcon size={16} /> <span className="hide-mobile">Ask</span>
+          </button>
         )}
         <button className="icon-button" onClick={onAbout} aria-label="How CyberPulse works" title="How it works">
           <InfoIcon />

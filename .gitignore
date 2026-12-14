@@ -7,3 +7,4 @@ __pycache__/
 .env
 INTERVIEW_NOTES.md
 summary_check*.csv
+ask_check*.csv

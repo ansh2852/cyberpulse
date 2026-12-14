@@ -1,0 +1,203 @@
+[
+ {
+  "question": "What happened to Ryanair?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "4fe31d875336c3c9"
+  ]
+ },
+ {
+  "question": "How many passengers were affected by the Ryanair data theft?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "4fe31d875336c3c9"
+  ]
+ },
+ {
+  "question": "Was anyone arrested this week?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "da42da31007d44d4"
+  ]
+ },
+ {
+  "question": "Which supermarkets were hit?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "fcc8d3271fbad943"
+  ]
+ },
+ {
+  "question": "Did Maryland declare an emergency?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "cb7e827fdfd5cdbb"
+  ]
+ },
+ {
+  "question": "What happened in Thailand?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "6433ae20f2185361"
+  ]
+ },
+ {
+  "question": "Were any logistics or freight companies attacked?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "8771a0404c4a0610",
+   "27076a5c9bd0469c"
+  ]
+ },
+ {
+  "question": "What did criminals claim about the State of Alberta?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "dd631cd30ec55d1e"
+  ]
+ },
+ {
+  "question": "Is there news about Microsoft Exchange?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "19fa76d9ad42fce4"
+  ]
+ },
+ {
+  "question": "What is the Qilin group?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "254a3715a991cce9"
+  ]
+ },
+ {
+  "question": "Were EVE Online players affected?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "a64b7877ced3f88a"
+  ]
+ },
+ {
+  "question": "What attacks happened in Germany?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "a40ba65880bd5df3",
+   "c64929a8cd8655de"
+  ]
+ },
+ {
+  "question": "Which attacks targeted US government agencies?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "cb7e827fdfd5cdbb",
+   "e9d478fda4870e15",
+   "0f81ed4ca5cde050"
+  ]
+ },
+ {
+  "question": "What is the UK's cyber chief warning about?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "17bbed9c248f9178"
+  ]
+ },
+ {
+  "question": "Is there anything about job scams?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "8d22ec4c8780798c"
+  ]
+ },
+ {
+  "question": "What happened with US Cyber Command?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "0f81ed4ca5cde050"
+  ]
+ },
+ {
+  "question": "Were any health organisations attacked?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "da42da31007d44d4",
+   "3783e0d0cc986ed4"
+  ]
+ },
+ {
+  "question": "Were any medical records stolen?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "da42da31007d44d4"
+  ]
+ },
+ {
+  "question": "Which airlines leaked customer data?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "4fe31d875336c3c9"
+  ]
+ },
+ {
+  "question": "Did criminals spy on a politician's phone?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "6433ae20f2185361"
+  ]
+ },
+ {
+  "question": "Were any game companies breached?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "a64b7877ced3f88a"
+  ]
+ },
+ {
+  "question": "Was a hotel attacked?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "a40ba65880bd5df3"
+  ]
+ },
+ {
+  "question": "Any news about the Pentagon?",
+  "answer_is_in_the_stories": true,
+  "right_stories": [
+   "0f81ed4ca5cde050"
+  ]
+ },
+ {
+  "question": "Was Qantas hacked?",
+  "answer_is_in_the_stories": false,
+  "right_stories": []
+ },
+ {
+  "question": "Who won the football world cup?",
+  "answer_is_in_the_stories": false,
+  "right_stories": []
+ },
+ {
+  "question": "Were any banks in Japan attacked?",
+  "answer_is_in_the_stories": false,
+  "right_stories": []
+ },
+ {
+  "question": "What is the price of bitcoin today?",
+  "answer_is_in_the_stories": false,
+  "right_stories": []
+ },
+ {
+  "question": "Did the Woolworths attack affect Australian shoppers?",
+  "answer_is_in_the_stories": false,
+  "right_stories": []
+ },
+ {
+  "question": "Did Ryanair pay a ransom?",
+  "answer_is_in_the_stories": false,
+  "right_stories": []
+ },
+ {
+  "question": "How many people did Cryptomus scam?",
+  "answer_is_in_the_stories": false,
+  "right_stories": []
+ }
+]

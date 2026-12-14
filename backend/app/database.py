@@ -6,8 +6,11 @@ Three tables:
   source_status  when each source last worked, for the "updated X min ago" strip
   ai_summaries   the saved AI summary of each story, so each one is only made once
 
+Plus a word search index over the stories (story_search), for "ask the news".
+
 Swapping to PostgreSQL later only means changing this file.
 """
+import logging
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -50,6 +53,34 @@ CREATE TABLE IF NOT EXISTS source_status (
 """
 
 
+# Word search over the stories, using SQLite's built-in full-text search (FTS5).
+# It's like the index at the back of a book: for every word, which stories use it.
+# "porter" means it knows word endings, so "hospitals" also finds "hospital".
+# content='incidents' means the text itself stays in the incidents table; this only keeps the index.
+# The three triggers keep the index up to date whenever a story is added, changed or deleted.
+SEARCH_SCHEMA = """
+CREATE VIRTUAL TABLE IF NOT EXISTS story_search USING fts5(
+    title, site_summary, details,
+    content='incidents', content_rowid='rowid',
+    tokenize='porter unicode61 remove_diacritics 2'
+);
+CREATE TRIGGER IF NOT EXISTS story_search_add AFTER INSERT ON incidents BEGIN
+    INSERT INTO story_search (rowid, title, site_summary, details)
+    VALUES (new.rowid, new.title, new.site_summary, new.details);
+END;
+CREATE TRIGGER IF NOT EXISTS story_search_remove AFTER DELETE ON incidents BEGIN
+    INSERT INTO story_search (story_search, rowid, title, site_summary, details)
+    VALUES ('delete', old.rowid, old.title, old.site_summary, old.details);
+END;
+CREATE TRIGGER IF NOT EXISTS story_search_change AFTER UPDATE ON incidents BEGIN
+    INSERT INTO story_search (story_search, rowid, title, site_summary, details)
+    VALUES ('delete', old.rowid, old.title, old.site_summary, old.details);
+    INSERT INTO story_search (rowid, title, site_summary, details)
+    VALUES (new.rowid, new.title, new.site_summary, new.details);
+END;
+"""
+
+
 @contextmanager
 def connect():
     conn = sqlite3.connect(DB_PATH)
@@ -71,6 +102,13 @@ def init_db():
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(source_status)")}
         if "first_success" not in columns:
             conn.execute("ALTER TABLE source_status ADD COLUMN first_success TEXT")
+        try:
+            conn.executescript(SEARCH_SCHEMA)
+            # Rebuild the index from the stories at every start, so stories saved before the
+            # index existed are searchable too. It takes well under a second.
+            conn.execute("INSERT INTO story_search (story_search) VALUES ('rebuild')")
+        except sqlite3.OperationalError as error:  # a SQLite built without word search
+            logging.getLogger("cyberpulse").warning("Word search isn't available, so 'ask the news' is off: %s", error)
 
 
 def save_incidents(incidents: list[dict]) -> int:

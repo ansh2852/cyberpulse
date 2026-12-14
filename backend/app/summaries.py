@@ -108,31 +108,41 @@ def fingerprint(text: str) -> str:
 
 # ------------------------------------------------------------ 2. asking the model
 
-def ask_model(text: str, timeout: float = 60) -> str:
-    """Send the source text to the local model and return its answer, tidied up."""
+def chat(system: str, user: str, num_predict: int = 160, timeout: float = 60) -> str:
+    """Send one message to the local model and return its reply with any thinking notes removed.
+    Used for the summaries and for "ask the news"."""
     try:
         response = httpx.post(f"{OLLAMA_URL}/api/chat", timeout=timeout, json={
             "model": MODEL,
-            "messages": [{"role": "system", "content": RULES},
-                         {"role": "user", "content": f"SOURCE TEXT:\n{text}\n\nWrite the two-sentence summary."}],
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "stream": False,
             "think": False,  # Qwen3 can "think out loud" first; we only want the answer
-            "options": {"temperature": 0.2, "num_predict": 160},  # low temperature = less inventing
+            "options": {"temperature": 0.2, "num_predict": num_predict},  # low temperature = less inventing
         })
     except httpx.HTTPError as error:
         raise ModelUnavailable(f"can't reach Ollama at {OLLAMA_URL}: {type(error).__name__}") from error
     if response.status_code == 404:
         raise ModelUnavailable(f"model {MODEL} isn't downloaded. Run: ollama pull {MODEL}")
     response.raise_for_status()
-    return tidy(response.json()["message"]["content"])
+    return strip_thinking(response.json()["message"]["content"])
+
+
+def ask_model(text: str, timeout: float = 60) -> str:
+    """Send the source text to the local model and return its summary, tidied up."""
+    return tidy(chat(RULES, f"SOURCE TEXT:\n{text}\n\nWrite the two-sentence summary.", timeout=timeout))
+
+
+def strip_thinking(answer: str) -> str:
+    """Remove any thinking notes and squash spaces."""
+    answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.DOTALL)
+    if "</think>" in answer:  # thinking models sometimes leave out the opening tag
+        answer = answer.rsplit("</think>", 1)[1]
+    return re.sub(r"\s+", " ", answer).strip()
 
 
 def tidy(answer: str) -> str:
     """Remove any thinking notes, squash spaces, and keep at most two sentences."""
-    answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.DOTALL)
-    if "</think>" in answer:  # thinking models sometimes leave out the opening tag
-        answer = answer.rsplit("</think>", 1)[1]
-    answer = re.sub(r"\s+", " ", answer).strip().strip('"')
+    answer = strip_thinking(answer).strip('"')
     sentences = []
     for piece in re.split(r"(?<=[.!?])\s+(?=[A-Z])", answer):
         if sentences and ABBREVIATION.search(sentences[-1]):

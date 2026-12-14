@@ -42,3 +42,6 @@ export const Logo = ({ size = 26 }: P) => (
       strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+export const AskIcon = ({ size }: P) => (
+  <svg {...base(size)}><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z" /><path d="M9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.6.3-1 .8-1 1.4v.3M12 16.5h.01" /></svg>
+);

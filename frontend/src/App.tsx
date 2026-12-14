@@ -13,6 +13,7 @@ import StoryView from "./components/StoryView";
 import CountryTable from "./components/CountryTable";
 import Legend from "./components/Legend";
 import AboutDialog from "./components/AboutDialog";
+import AskDialog from "./components/AskDialog";
 import { SkeletonRows } from "./components/Severity";
 import { BackIcon } from "./components/icons";
 
@@ -53,6 +54,8 @@ export default function App() {
   const [has3D] = useState(canDraw3D);
   const [listView, setListView] = useState(!has3D);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const [askedStories, setAskedStories] = useState<Story[]>([]); // stories opened from an answer
   const [expanded, setExpanded] = useState(false); // phones only: panel pulled up or down
 
   // ---- loading data
@@ -113,21 +116,29 @@ export default function App() {
   // Escape steps back one page (the search box and the dialog handle Escape themselves).
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "Escape" || aboutOpen || e.target instanceof HTMLInputElement) return;
+      if (e.key !== "Escape" || aboutOpen || askOpen || e.target instanceof HTMLInputElement) return;
       if (route.country || route.story) back();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [route, back, aboutOpen]);
+  }, [route, back, aboutOpen, askOpen]);
 
   const selectCountry = useCallback((iso2: string) => go({ country: iso2, story: null }), [go]);
   const openStory = useCallback((s: Story) => go({ country: route.country, story: s.id }), [go, route.country]);
   const goHome = useCallback(() => go({ country: null, story: null }), [go]);
+  // A story from an answer may be older than the lists on screen, so keep it to open it.
+  const openAskedStory = useCallback((s: Story) => {
+    setAskedStories((list) => [s, ...list.filter((x) => x.id !== s.id)].slice(0, 20));
+    setAskOpen(false);
+    go({ country: null, story: s.id });
+  }, [go]);
 
   // ---- what to show
   const byCode = useMemo(() => new Map(countries.map((c) => [c.iso2, c])), [countries]);
   const storyPool = route.country ? detail?.stories : world?.top_stories;
-  const story = route.story ? storyPool?.find((s) => s.id === route.story) ?? null : null;
+  const story = route.story
+    ? storyPool?.find((s) => s.id === route.story) ?? askedStories.find((s) => s.id === route.story) ?? null
+    : null;
   const page = route.story ? "story" : route.country ? "country" : "world";
   const storyCountry = story && byCode.get(story.country);
 
@@ -156,6 +167,7 @@ export default function App() {
         onHome={goHome}
         onToggleView={setListView}
         onAbout={() => setAboutOpen(true)}
+        onAsk={api.ask ? () => setAskOpen(true) : null}
       />
 
       {error && (
@@ -215,6 +227,7 @@ export default function App() {
       </main>
 
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <AskDialog open={askOpen} onClose={() => setAskOpen(false)} byCode={byCode} onOpenStory={openAskedStory} />
     </div>
   );
 }

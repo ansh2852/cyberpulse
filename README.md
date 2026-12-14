@@ -266,6 +266,31 @@ never gave. Its one flag was a false alarm ("1 million" against "1,000,000"). So
 numbers, names and places, but it can't replace a person reading the summary, which is why the story screen
 labels it "AI summary" and says it can make mistakes.
 
+### Ask the news (optional, uses the same local model)
+
+The **Ask** button opens a box where you can type a question, like "Were any hospitals attacked this week?".
+You get a short answer written only from the stories CyberPulse has saved, with those stories listed
+underneath as numbered sources. If the saved stories don't answer it, it says "The stored news doesn't
+cover that". If Ollama isn't running, you still get the stories that match your words, just no written answer.
+
+**How it works** (`backend/app/ask_news.py`):
+
+1. **Reading the question.** A country ("in Australia") and a time ("this week") become filters. Everyday
+   words like "what" or "attacked" are dropped, because nearly every story uses them.
+2. **Finding stories.** SQLite's built-in word search (FTS5) keeps an index of every word in every story,
+   updated automatically when a story is saved, changed or deleted. It knows word endings ("hospitals"
+   finds "hospital") and ranks headline matches highest. A story is kept only if it has at least half of
+   the question's words, and repeats of the same story from different sites are shown once.
+3. **Writing the answer.** The question and up to 6 stories, numbered [1] to [6], go to the local model with
+   strict rules: use only these stories, put the story number after each fact, and reply NOT COVERED if
+   they don't answer the question.
+4. **The check.** The same made-up detail check as the summaries, plus: every [number] must point to a real
+   story, and there must be at least one. An answer that fails isn't shown; the matching stories are.
+
+**Checking quality:** `python scripts/eval_ask.py` runs 30 fixed questions against 30 real saved stories
+(`scripts/ask_eval/`). Without Ollama it checks the search; with `--answers` it also asks the model and saves
+`ask_check.csv` for a person to mark each written answer as correct or not.
+
 ### No jargon for users
 
 Users see "Data held for ransom", not "ransomware"; "Fake emails or texts", not "phishing";
@@ -304,7 +329,7 @@ On phones the panel is a sheet at the bottom that slides up when you open someth
 ```
 backend/
   app/
-    main.py           the web server, the 5-minute refresh, the four routes
+    main.py           the web server, the 5-minute refresh, the five routes
     sources.py        fetching and cleaning news feeds, GDELT news and ransomware.live claims
     countries.py      the country list, and finding countries named in a headline
     database.py       SQLite tables and queries
@@ -312,10 +337,12 @@ backend/
     rating.py         the 1 to 5 attack rating
     plain_english.py  attack types in plain words, and the "what to do" steps
     summaries.py      optional AI summaries: the prompt, the made-up detail check, the cache
+    ask_news.py       "ask the news": word search over the saved stories, the answer and its check
     demo_data.py      made-up sample data for offline demos
     data/countries.json
   tests/test_rules.py tests for the rating, country matching, cleaning and scoring
   tests/test_ai_summaries.py  tests for the made-up detail check and the fallback
+  tests/test_ask_news.py      tests for the word search, the answer check and "doesn't cover that"
 frontend/
   src/
     App.tsx           the page layout, the page addresses and the 1-minute refresh
@@ -331,10 +358,12 @@ frontend/
       Severity.tsx       the 1 to 5 meter, the score pill, loading placeholders
       CountryTable.tsx   list view instead of the globe
       AboutDialog.tsx    "How it works"
+      AskDialog.tsx      "Ask the news": the question box, the answer and its sources
       Legend.tsx, icons.tsx
   public/world.geojson  country shapes (Natural Earth, public domain)
 scripts/build_countries.py   makes countries.json and world.geojson from the Natural Earth map
 scripts/eval_summaries.py    checks the AI summaries on 30 real stories and saves a CSV to mark by hand
+scripts/eval_ask.py          checks "ask the news" on 30 fixed questions (scripts/ask_eval/)
 Dockerfile                   builds the web app, then packs it with the Python server into one image
 docker-compose.yml           runs that image with one command, with a volume for the database
 .github/workflows/tests.yml  runs the tests on GitHub on every push and pull request
@@ -366,6 +395,8 @@ docs/deploy-aws.md           a plan for running it on one small AWS server (not 
 - The news feeds were added in December 2026, so for the first few weeks a country's "normal week" has fewer
   stories in it than the current week. Scores can read a little high until four weeks of feed history build up.
 - The "what to do" steps come from templates, so they are general rather than specific to each company.
+- "Ask the news" finds the words you type, not their meaning. "Were any medical records stolen?" misses a story
+  that says "health data", because no word matches.
 
 ## Ideas for next versions
 

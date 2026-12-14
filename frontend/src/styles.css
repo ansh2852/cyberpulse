@@ -337,6 +337,34 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
 }
 .about-legend li { display: flex; align-items: center; gap: 6px; }
 
+/* ---------- ask the news ---------- */
+.ask-button {
+  display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; flex-shrink: 0;
+  font-size: 13px; color: var(--text); border: 1px solid var(--line-strong); border-radius: 9px;
+}
+.ask-button:hover { background: var(--hover); }
+.ask { width: min(600px, calc(100% - 32px)); }
+.ask-form { display: flex; gap: 8px; margin-top: 6px; }
+.ask-form input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 12px; font: inherit; color: var(--text);
+  background: var(--raised); border: 1px solid var(--line); border-radius: 10px;
+}
+.ask-form input:focus { border-color: var(--accent); outline: none; }
+.ask-form button {
+  height: 40px; padding: 0 16px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600;
+}
+.ask-form button:disabled { opacity: 0.45; cursor: default; }
+.ask-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ask-label { margin: 16px 0 4px !important; font-size: 12px; color: var(--text-3) !important; }
+.ask .ask-answer { color: var(--text); font-size: 15px; line-height: 1.55; }
+.ask .ask-note { margin-top: 14px; }
+.ask .ask-foot { margin-top: 14px; font-size: 12px; color: var(--text-3); }
+/* Number the sources [1] [2] ..., to match the numbers in the answer. */
+.ask-sources { counter-reset: source; }
+.ask-sources li { counter-increment: source; display: flex; align-items: baseline; }
+.ask-sources li::before { content: "[" counter(source) "]"; flex-shrink: 0; width: 30px; font-size: 12px; color: var(--text-3); }
+.ask-sources li .story-row { flex: 1; min-width: 0; }
+
 /* ---------- phones and small tablets ---------- */
 @media (max-width: 760px) {
   :root { --topbar: 56px; --peek: 42dvh; }

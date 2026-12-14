@@ -60,10 +60,30 @@ export interface WorldOverview {
   countries_with_data: number;
 }
 
+export interface AskResult {
+  question: string;
+  /** answered: a checked answer. not_covered / no_matches: the stored news doesn't answer it.
+   *  ai_off / not_checked: no written answer, but the matching stories are listed. */
+  status: "answered" | "not_covered" | "no_matches" | "ai_off" | "not_checked" | "unavailable";
+  /** Written only from the stories in `sources`, with [1] [2] pointing to them. */
+  answer: string | null;
+  message: string | null;
+  sources: Story[];
+  other_matches: Story[];
+}
+
 export interface Status {
   demo: boolean;
   refresh_minutes: number;
   sources: { source: string; last_success: string | null; last_error: string | null }[];
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+  return response.json();
 }
 
 async function get<T>(path: string): Promise<T> {
@@ -94,12 +114,14 @@ export const api = STATIC_DEMO
       country: (iso2: string) => fromSnapshot((s) => s.details[iso2]),
       world: () => fromSnapshot((s) => s.world),
       status: () => fromSnapshot((s) => s.status),
+      ask: null, // needs the Python server
     }
   : {
       countries: () => get<CountrySummary[]>("/api/countries"),
       country: (iso2: string) => get<CountryDetail>(`/api/countries/${iso2}`),
       world: () => get<WorldOverview>("/api/world"),
       status: () => get<Status>("/api/status"),
+      ask: (question: string) => post<AskResult>("/api/ask", { question }),
     };
 
 // "4 min ago", "2h ago", "3d ago": short enough for a list row.

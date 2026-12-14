@@ -1,0 +1,272 @@
+[
+ {
+  "id": "ad6972fa673657bc",
+  "kind": "news",
+  "country": "RU",
+  "days_ago": 1,
+  "title": "Sanctioned Exchange Cryptomus Rebrands, Embraces Botnet Model",
+  "site_summary": "Cryptomus, a cybercrime-friendly cryptocurrency exchange recently sanctioned by the United Kingdom for processing billions of dollars in transactions benefiting Russian banks, is now undertaking its fifth reincarnation. In the weeks since the U.K. sanctions, Cryptomus -- currently transitioning to a new brand name \"Enigmoss\" -- has adopted a botnet-like infrastructure that can rapidly swap in a new customer-facing storefront and brand if the exchange's domains are seized or sanctioned.",
+  "details": ""
+ },
+ {
+  "id": "76259e15e94442fe",
+  "kind": "news",
+  "country": "KZ",
+  "days_ago": 1,
+  "title": "Russia-Linked Caspian Raven Hackers Target 36 Entities in Cyber Espionage Campaign",
+  "site_summary": "Cybersecurity researchers have disclosed details of a cyber espionage campaign targeting energy, defense, government, and aviation organizations across Central Asia and the Caucasus. The activity, tracked by Check Point Research (CPR) under the moniker Caspian Raven, is assessed to be a Russian state-aligned operation targeting Kazakhstan, Uzbekistan, Armenia, Azerbaijan, Georgia, and Türkiye.",
+  "details": ""
+ },
+ {
+  "id": "19fa76d9ad42fce4",
+  "kind": "news",
+  "country": "US",
+  "days_ago": 2,
+  "title": "CISA Warns of Critical Microsoft Exchange Flaw Hackers Are Exploiting to Target Email Accounts",
+  "site_summary": "The U.S. Cybersecurity and Infrastructure Security Agency (CISA) on Monday added a critical security flaw impacting Microsoft Exchange to its Known Exploited Vulnerabilities (KEV) catalog, citing evidence of active exploitation. The vulnerability, tracked as CVE-2026-145693 (CVSS score: 9.3), has been described as a spoofing vulnerability impacting Exchange Server.",
+  "details": ""
+ },
+ {
+  "id": "8d22ec4c8780798c",
+  "kind": "news",
+  "country": "US",
+  "days_ago": 3,
+  "title": "Job seekers hesitate to ask the questions that could protect them from scams",
+  "site_summary": "Nearly one in three US professionals say they have been taken in by a job scam, with Gen Z reporting the highest rate of any generation, LinkedIn found in its latest Safe Job Search Guide. The FBI’s Internet Crime Complaint Center (IC3), which collects reports of online fraud, received employment scam complaints in 2025 with reported losses in the hundreds of millions of dollars.",
+  "details": ""
+ },
+ {
+  "id": "e759ff600eb230a5",
+  "kind": "news",
+  "country": "US",
+  "days_ago": 1,
+  "title": "Cloud Infra Provider Latitude Shuts Down VMs, Urges Credential Rotation After Security Incident",
+  "site_summary": "Cloud infrastructure provider Latitude.sh has suspended customer access to its virtual machines and taken its management services offline while it investigates a security incident. The company has told every customer to change root passwords, check SSH keys, rotate stored secrets and watch for suspicious activity as a precaution.",
+  "details": ""
+ },
+ {
+  "id": "6433ae20f2185361",
+  "kind": "news",
+  "country": "TH",
+  "days_ago": 2,
+  "title": "Thai Opposition Leader's iPhone Hacked With Spyware Built to Survive Reboots and iOS Updates",
+  "site_summary": "The iPhone of Thai opposition leader Natthaphong Ruengpanyawut was hacked at least 5 times between February and June with spyware made by Paragon, the University of Toronto's Citizen Lab said in a report published yesterday. Some functions of the spyware, including message theft, were designed to survive restarts and iOS updates.",
+  "details": ""
+ },
+ {
+  "id": "254a3715a991cce9",
+  "kind": "news",
+  "country": "RU",
+  "days_ago": 4,
+  "title": "Who Runs the Ransomware Group Qilin?",
+  "site_summary": "The cybercrime group Qilin has emerged as the world's most active ransomware affiliate program, claiming at least 365 victim organizations in the past three months alone. But even top Russian hackers make operational security mistakes, and the administrator of Qilin has made a few key missteps over the last decade that all point to a 36-year-old man living in St. Petersburg, Russia.",
+  "details": ""
+ },
+ {
+  "id": "cb7e827fdfd5cdbb",
+  "kind": "news",
+  "country": "US",
+  "days_ago": 1,
+  "title": "Maryland is 1st state to declare emergency over cyberattacks targeting government agencies",
+  "site_summary": "Geoff Mulvihill and Marc Levy of the Associated Press report: Maryland Gov. Wes Moore declared a state of emergency Friday over the cyberattacks that touched off shutdowns of government web portals in states across the U.S. over the past week. Moore, a Democrat, is the first governor to take such action.",
+  "details": ""
+ },
+ {
+  "id": "3238f96d1a44ce42",
+  "kind": "news",
+  "country": "IN",
+  "days_ago": 2,
+  "title": "Matters.AI Lands India's Largest Cybersecurity Pre-Series A Round to Fight AI Data Risks",
+  "site_summary": "The security startup consolidates four legacy security tools into an autonomous platform that uses context-aware AI to trace sensitive data lineage, analyze user intent, and automatically remediate threats across enterprise environments.",
+  "details": ""
+ },
+ {
+  "id": "da42da31007d44d4",
+  "kind": "news",
+  "country": "NZ",
+  "days_ago": 1,
+  "title": "“Kazu” arrested in Morocco over ManageMyHealth cyberattack",
+  "site_summary": "iNews reports: A person has been arrested by authorities in Morocco under suspicion of operating the ransomware group responsible for last year’s ManageMyHealth cyber-attack – the country’s largest ever health data breach.",
+  "details": ""
+ },
+ {
+  "id": "06c9a4660b44e1e9",
+  "kind": "news",
+  "country": "NP",
+  "days_ago": 3,
+  "title": "China-Linked Hackers Use Nepal-Tibet Flood Lures in Sliver Phishing Campaign Targeting Over 200",
+  "site_summary": "A China-nexus threat actor has been observed leveraging lures related to the August 2026 Nepal-Tibet floods to target Tibetan organizations with an aim to deliver the Sliver implant.",
+  "details": ""
+ },
+ {
+  "id": "a64b7877ced3f88a",
+  "kind": "news",
+  "country": "IS",
+  "days_ago": 12,
+  "title": "EVE Online data breach exposes players' real-world identities",
+  "site_summary": "Icelandic video game developer Fenris Creations warns it suffered a data breach affecting EVE Online players that allows a threat actor to link their in-game characters to their real-world identities.",
+  "details": ""
+ },
+ {
+  "id": "e9d478fda4870e15",
+  "kind": "news",
+  "country": "US",
+  "days_ago": 2,
+  "title": "US Labor Department coordinating with states after cyberattacks on unemployment systems",
+  "site_summary": "The Department of Labor told Recorded Future News that it is coordinating with multiple state agencies to address the outages, which were first reported on Thursday.",
+  "details": ""
+ },
+ {
+  "id": "76934de1437ba087",
+  "kind": "news",
+  "country": "RU",
+  "days_ago": 4,
+  "title": "Russian Espionage Actor Star Blizzard Focuses on Cloud Identities for Mass Data Theft",
+  "site_summary": "New Google analysis of Star Blizzard, aka Cold Relic, highlighted the group’s growing focus on compromising cloud environments to steal data and facilitate further …",
+  "details": ""
+ },
+ {
+  "id": "4fe31d875336c3c9",
+  "kind": "news",
+  "country": "IE",
+  "days_ago": 1,
+  "title": "Ryanair data breach at payment provider impacts 500,000 passengers",
+  "site_summary": "Irish airline Ryanair has disclosed that a data breach at its third-party payment service provider, APEXX, exposed the personal information of approximately 500,000 passengers.",
+  "details": ""
+ },
+ {
+  "id": "91020d9642b6dae3",
+  "kind": "news",
+  "country": "CN",
+  "days_ago": 3,
+  "title": "Chinese, North Korean Hackers Adopt ARTEX AI Offensive Framework",
+  "site_summary": "Microsoft has confirmed nation-state actors’ deployment of the ARTEX in their tooling, while the CSA described the emergence of the tool as part of a “third wave” of AI-driven …",
+  "details": ""
+ },
+ {
+  "id": "17bbed9c248f9178",
+  "kind": "news",
+  "country": "GB",
+  "days_ago": 2,
+  "title": "NCSC Chief Warns of Imminent AI Ransomware Threat to UK Critical Infrastructure",
+  "site_summary": "The UK’s cyber chief has warned that AI-powered malware is highly likely to feature in ransomware attacks targeting British critical infrastructure by …",
+  "details": ""
+ },
+ {
+  "id": "fcc8d3271fbad943",
+  "kind": "news",
+  "country": "FR",
+  "days_ago": 1,
+  "title": "Cyber-Attack on Refrigeration Systems Hits Supermarkets Across Europe",
+  "site_summary": "The incident has reportedly resulted in temperatures being changed on supermarket refrigerators, reminiscent of an attack that affected French retailers last …",
+  "details": ""
+ },
+ {
+  "id": "dccaa729353a1a4b",
+  "kind": "news",
+  "country": "US",
+  "days_ago": 5,
+  "title": "China-Linked Hackers Exploit Microsoft SharePoint Bug Two Months Before Patch",
+  "site_summary": "Google Cloud researchers attributed a series of intrusions into North American and European organizations to a China-nexus group it tracks as Plume …",
+  "details": ""
+ },
+ {
+  "id": "0f81ed4ca5cde050",
+  "kind": "news",
+  "country": "US",
+  "days_ago": 1,
+  "title": "Hackers reportedly breach US Cyber Command, target Pentagon",
+  "site_summary": "Unknown attackers recently breached the US Cyber Command (USCYBERCOM), which coordinates US military cyberspace operations and defends Department of Defense networks.",
+  "details": ""
+ },
+ {
+  "id": "3783e0d0cc986ed4",
+  "kind": "ransomware",
+  "country": "US",
+  "days_ago": 2,
+  "title": "Project Courage & Chemical Abuse Services Agency",
+  "site_summary": "",
+  "details": "group: Dark Project. sector: unknown. Project Courage About Project Courage Project Courages goal is to effect change in their clients and in the substance abuse treatment field. Not all adolescents benefit from the standard procedures and treatment methods for substance abuse recovery, and this can deter clients from continuing treatment. We believe that mental health professionals should constantly evaluate themselves and the traditional practices in the field in order to discover and utilize the best treatment techniques possible. Chemical Abuse Services Agency About Chemical Abuse Services Agency CASA Inc. provides culturally competent community-based behavioral health services aimed at individuals, families, and communities seeking recovery from addiction and related behavioral health issues. Their offerings include clini"
+ },
+ {
+  "id": "631c8aed9a25e98f",
+  "kind": "ransomware",
+  "country": "FR",
+  "days_ago": 1,
+  "title": "Atlantique Caisses Systèmes (ACS)",
+  "site_summary": "",
+  "details": "group: Alduin. sector: Financial Services. Atlantique Caisses Systèmes, a company specialized in the sale and installation of payment solutions for professionals, reportedly had a leaked 8,468 KB JSONL file containing CRM data, including code, legal form, company name, trade name, contact type, telephone, mobile, phone 3, phone 4, email, website, address, address complement, postal code, city, country, customer code, SIRET number, SIRET NIC, parent company, lead source, business sector, profession, external code, delivery city, delivery address, delivery postal code, assigned sales representative, accounting code, maintenance contract, inactive status, comments, equipment details, creation date, modification date, first contact date, NAF code, VAT number. | Data: CRM DATA | Records: 8K | Status: Pending release"
+ },
+ {
+  "id": "43460bcfb881f578",
+  "kind": "ransomware",
+  "country": "IN",
+  "days_ago": 2,
+  "title": "GM Pens Corporate Office",
+  "site_summary": "",
+  "details": "group: thegentlemen. sector: unknown. roritoworld.com GM Pens, now registered as Rorito International Private Limited, made Reynolds pens in Chennai from 1986 until the licence ended in March 2016."
+ },
+ {
+  "id": "a40ba65880bd5df3",
+  "kind": "ransomware",
+  "country": "DE",
+  "days_ago": 1,
+  "title": "The Liberty Bremerhaven",
+  "site_summary": "",
+  "details": "group: thegentlemen. sector: unknown. liberty-bremerhaven.com THE LIBERTY Hotel Bremerhaven is a 98 room four star superior themed hotel on the historic emigration quay, opened in February 2018."
+ },
+ {
+  "id": "8771a0404c4a0610",
+  "kind": "ransomware",
+  "country": "MY",
+  "days_ago": 1,
+  "title": "Star Concord Logistics",
+  "site_summary": "",
+  "details": "group: thegentlemen. sector: unknown. starconcord.com.my Star Concord Logistics handles ocean and air freight forwarding, consolidation, customs brokerage, warehousing and bonded trucking from three Malaysian offices in Port Klang, Penang and Pasir Gudang."
+ },
+ {
+  "id": "27076a5c9bd0469c",
+  "kind": "ransomware",
+  "country": "TW",
+  "days_ago": 1,
+  "title": "Chyuan Toong Logistics",
+  "site_summary": "",
+  "details": "group: thegentlemen. sector: unknown. ctc-express.com.tw Chyuan Toong Logistics, trading as CTC Express, is a courier and freight operator registered in Taipei in 1998 with 70 million Taiwan dollars of capital, grown from a firm founded in 1978."
+ },
+ {
+  "id": "c64929a8cd8655de",
+  "kind": "ransomware",
+  "country": "DE",
+  "days_ago": 2,
+  "title": "Mader Systemtechnik",
+  "site_summary": "",
+  "details": "group: thegentlemen. sector: unknown. mader-systembau.de Mader Systemtechnik is a business in Freudenstadt, Germany, started in 1994. Its workshop repairs PCs, servers, notebooks and printers, it builds networks, and it sells hardware, software and alarm systems."
+ },
+ {
+  "id": "4f9328792aedbf2f",
+  "kind": "ransomware",
+  "country": "US",
+  "days_ago": 9,
+  "title": "Tracerfy / FastAppend",
+  "site_summary": "",
+  "details": "group: emperador. sector: unknown. We are in possession of a large body of personal and operational data tied to traced individuals, property owners, and skip-tracing activity at Tracerfy / FastAppend.\n\nThe collection spans over 1,000,000 records of sensitive personal, contact, and operational details covering customers, traced property owners, company owners, and internal employees.\n\nThe personal data covers full names of individuals and company owners, home and mailing street addresses, ages, personal email addresses, and phone numbers up to six phone numbers and three emails per person  linked to customers, consignees, business entities, and Tracerfy personnel, including staff entries.\n\nThe operational side includes the full lookup and shipment ledger  every person ever skip-traced through the platform, who searched them"
+ },
+ {
+  "id": "0fc67084f64b1f4e",
+  "kind": "ransomware",
+  "country": "BR",
+  "days_ago": 1,
+  "title": "Databit Tecnologia",
+  "site_summary": "",
+  "details": "group: thegentlemen. sector: unknown. databit.com.br Databit Tecnologia e Sistemas sells the DataClassic ERP from Belo Horizonte, Brazil, along with field-service apps, CRM, fiscal documents, cloud virtual machines and managed IT services. Founded in 1986 as a computer repair shop, the company now serves more than 500 clients."
+ },
+ {
+  "id": "dd631cd30ec55d1e",
+  "kind": "ransomware",
+  "country": "CA",
+  "days_ago": 20,
+  "title": "State of Alberta (Canada)",
+  "site_summary": "",
+  "details": "group: azur. sector: unknown. Status: waiting | Data size: 523GB\nState of Alberta\n- Wildfire data (FIRE_PROD): fires, incidents, operations, weather\n- HR & Finance (PII): employees, earnings, invoices\n- Azure Storage: 26 accounts, 415 GB\n- Aviation: aircraft, contracts, vendors\n- Databases: Oracle + SQL Server\n- Source: GitHub backup + scripts\n- Total: 523 GB\nThe Government of Alberta (alberta.ca) is the provincial government of Alberta, Canada, responsible for public administration, healthcare, education, infrastructure, natural resource management, wildfire management, and emergency services.\nAlberta has a population of approximately 5.1 million residents as of July 2026, making it Canada's fourth most populous province.\nIts capital is Edmonton, and its largest city is Calgary. Th"
+ }
+]

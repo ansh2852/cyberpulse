@@ -9,6 +9,7 @@ The web server (FastAPI). It does two jobs:
    GET /api/countries            every country's score, for colouring the globe
    GET /api/countries/{code}     one country: score, why, and its news from the last 7 days
    GET /api/world                the overview: top stories from the last 2 days, busiest countries
+   POST /api/ask                 "ask the news": a short answer from the saved stories, with its sources
 
 Run it with:  uvicorn app.main:app --reload     (from the backend folder)
 Interactive docs appear at http://localhost:8000/docs
@@ -22,9 +23,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 from fastapi.staticfiles import StaticFiles
 
-from . import database, demo_data, plain_english, scoring, sources, summaries
+from . import ask_news, database, demo_data, plain_english, scoring, sources, summaries
 from .countries import all_countries, by_iso2
 from .rating import rate_story
 
@@ -267,6 +269,25 @@ def world():
         "top_stories": top_stories(cards),
         "rings": list(rings.values()),
         "countries_with_data": sum(1 for s in scores.values() if s["enough_data"]),
+    }
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=2, max_length=ask_news.MAX_QUESTION)
+
+
+@app.post("/api/ask")
+def ask(body: Question):
+    """Answer a question from the saved stories only. The stories are always sent back,
+    so the answer can be checked against them (and they're still useful if there's no answer)."""
+    result = ask_news.ask(body.question)
+    return {
+        "question": result["question"],
+        "status": result["status"],
+        "answer": result["answer"],
+        "message": result["message"],
+        "sources": cards_for(result["sources"]),
+        "other_matches": cards_for(result["other_matches"]),
     }
 
 
