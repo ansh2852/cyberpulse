@@ -202,11 +202,14 @@ To switch summaries off completely, set `AI_SUMMARIES=off`. To try another model
 1. **What the model reads.** Only the text we have: the headline and the news site's own short summary from
    its feed, or for a criminal group's claim, the victim, group, industry, data size and what the group posted.
    Google News and GDELT give only a headline, so those summaries can only use the headline.
+   Feeds often cut their summary mid-sentence ("...by 20"), so the text is trimmed back to the last full
+   sentence first. Otherwise the model tends to finish the half number itself.
 2. **The instructions.** Two sentences, plain English, no technical words, a claim must be called unconfirmed,
    and never add a number, name, place or date that isn't in the text. The model runs at a low temperature
    (less random) with its "thinking out loud" mode turned off.
 3. **The check.** Every number, country, month and capitalised name in the summary must also appear in the
-   source text. A summary that fails, or uses jargon, is never shown; the template text is shown instead.
+   source text. A summary that fails, uses jargon, or stops mid-sentence is never shown; the template text is
+   shown instead.
 4. **The cache.** Every result, shown or thrown away, is saved in SQLite with a fingerprint of the text it was
    made from. A story is only summarised again if its text changes.
 5. **Never slowing the app.** Summaries are made in the background after each refresh. Opening a story only

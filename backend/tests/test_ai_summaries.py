@@ -178,3 +178,32 @@ def test_eval_checks_each_story_once():
     ]
     kept = script.drop_repeats(stories)
     assert [s["title"] for s in kept] == [stories[0]["title"], stories[2]["title"]]
+
+
+def test_tidy_keeps_st_petersburg_in_one_sentence():
+    answer = "Qilin claims 365 victims. Its boss may live in St. Petersburg, Russia. A third sentence."
+    assert summaries.tidy(answer) == "Qilin claims 365 victims. Its boss may live in St. Petersburg, Russia."
+
+
+def test_cut_off_site_text_is_trimmed_so_no_half_numbers_reach_the_model():
+    cut = "The UK's cyber chief warned of attacks on British infrastructure by 20"
+    assert summaries.trim_cut_off(cut) == "The UK's cyber chief warned of attacks on British infrastructure by …"
+    two = "Ryanair says 500,000 passengers were affected. The provider said it was look"
+    assert summaries.trim_cut_off(two) == "Ryanair says 500,000 passengers were affected."
+    assert summaries.trim_cut_off("A full sentence. [...]") == "A full sentence."
+    assert summaries.trim_cut_off("Job scams rank high … More → The post appeared first on Help Net Secu") \
+        == "Job scams rank …"
+
+
+def test_half_number_and_cut_off_summary_are_not_shown():
+    ok, problems = summaries.is_safe_to_show("Attacks on UK systems are likely. They could come as early as 202",
+                                             "Headline: UK warns of attacks\nWhat the news site says: by 20")
+    assert not ok
+    assert "number: 202" in problems
+    assert any(p.startswith("cut off") for p in problems)
+
+
+def test_no_false_alarm_for_hyphen_words_or_quotes():
+    source = "Matters.AI uses context-aware AI. The Indian CERT said a group tracked as ‘Crafty Flacon’ attacks firms."
+    summary = "A startup built an AI-based tool. A group called 'Crafty Flacon' attacks firms."
+    assert summaries.made_up_details(summary, source) == []

@@ -37,7 +37,7 @@ OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 # out its reasoning first and ignores think=false, so its answers can't be used here.
 MODEL = os.getenv("SUMMARY_MODEL", "qwen3:4b-instruct")
 ENABLED = os.getenv("AI_SUMMARIES", "on").lower() != "off"
-PROMPT_VERSION = "1"     # change this when the prompt changes, so old summaries are made again
+PROMPT_VERSION = "2"     # change this when the prompt changes, so old summaries are made again
 PER_ROUND = 30           # stories summarised after each refresh (about 2 to 4 seconds each on a laptop GPU)
 
 RULES = """You write short summaries of cyber attack news for ordinary people.
@@ -49,6 +49,7 @@ Rules:
    security hole or data theft instead.
 4. If the source text is a criminal group's claim, say that the group claims it and it isn't confirmed.
 5. If something isn't in the text, don't guess. You may say it isn't known yet.
+6. The text may stop part way through, marked with "…". Don't finish a cut-off sentence.
 Reply with the two sentences only."""
 
 # Words our users shouldn't see. A summary that uses one is thrown away.
@@ -61,6 +62,20 @@ class ModelUnavailable(Exception):
 
 
 # ------------------------------------------------------------ 1. the source text
+
+def trim_cut_off(text: str) -> str:
+    """News sites often cut their summary mid-sentence ("...infrastructure by 20"). A half number
+    invites the model to finish it ("as early as 202"), so cut back to the last full sentence,
+    or failing that drop the last (maybe half) word and mark the cut with "…"."""
+    text = re.sub(r"\s*More →.*$", "", text.strip())  # "More → The post ... appeared first on ..." footers
+    text = re.sub(r"\s*(\[\.\.\.\]|\[…\]|…|\.\.\.)\s*$", "", text)
+    if not text or re.search(r"""[.!?]["'”’)]?$""", text):
+        return text
+    ends = [m.end() for m in re.finditer(r"""[.!?]["'”’)]?(?=\s+[A-Z“"])""", text)]
+    if ends and ends[-1] > len(text) // 3:
+        return text[:ends[-1]]
+    return text.rsplit(" ", 1)[0].rstrip(",;:–- ") + " …"
+
 
 def source_text(incident: dict) -> str:
     """Everything we know about the story, as plain text. The model sees nothing else."""
@@ -83,7 +98,7 @@ def source_text(incident: dict) -> str:
         return "\n".join(lines)
     lines = [f"Headline: {incident['title']}"]
     if incident.get("site_summary"):
-        lines.append(f"What the news site says: {incident['site_summary']}")
+        lines.append(f"What the news site says: {trim_cut_off(incident['site_summary'])}")
     return "\n".join(lines)
 
 
@@ -118,8 +133,18 @@ def tidy(answer: str) -> str:
     if "</think>" in answer:  # thinking models sometimes leave out the opening tag
         answer = answer.rsplit("</think>", 1)[1]
     answer = re.sub(r"\s+", " ", answer).strip().strip('"')
-    sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", answer)
+    sentences = []
+    for piece in re.split(r"(?<=[.!?])\s+(?=[A-Z])", answer):
+        if sentences and ABBREVIATION.search(sentences[-1]):
+            sentences[-1] += " " + piece  # "St. Petersburg" is one sentence, not two
+        else:
+            sentences.append(piece)
     return " ".join(sentences[:2])
+
+
+# Short words with a full stop that don't end a sentence.
+ABBREVIATION = re.compile(r"\b(St|Mt|Mr|Mrs|Ms|Dr|Prof|Gov|Sen|Rep|Gen|Lt|Col|Sgt|Jr|Sr|Inc|Ltd|Co|Corp|"
+                          r"No|vs|approx|U\.S|U\.K|U\.N|E\.U)\.$")
 
 
 # ------------------------------------------------------------ 3. the made-up detail check
@@ -164,7 +189,13 @@ def made_up_details(summary: str, source: str) -> list[str]:
     for sentence in re.split(r"(?<=[.!?])\s+", remove_countries(summary)):
         words = re.findall(r"[A-Za-z][\w&'-]*", sentence)
         for position, word in enumerate(words):
-            plain = re.sub(r"'s$", "", word)
+            plain = re.sub(r"'s$", "", word).strip("'-")  # 'Crafty Flacon' -> Flacon
+            if not plain:
+                continue
+            if "-" in plain:  # "AI-based": only the capitalised parts need to be in the source
+                parts = [p for p in plain.split("-") if p[:1].isupper()]
+                if all(p.lower() in source_words for p in parts):
+                    continue
             if not plain[0].isupper() or plain.lower() in MONTHS:
                 continue
             if position == 0 and plain.lower() in EVERYDAY_WORDS:
@@ -192,6 +223,8 @@ def is_safe_to_show(summary: str, source: str) -> tuple[bool, list[str]]:
         problems.append("not a summary: the model was thinking aloud")
     if not summary or len(summary) > 450:
         problems.append("empty or too long")
+    elif not re.search(r"""[.!?]["'”’)]?$""", summary):
+        problems.append("cut off: the summary stops mid-sentence")
     return not problems, problems
 
 
