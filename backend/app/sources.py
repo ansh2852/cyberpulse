@@ -26,7 +26,7 @@ from urllib.parse import quote_plus, urlparse
 
 import httpx
 
-from .countries import by_iso2, find_countries, iso2_from_name
+from .countries import by_iso2, find_victim_countries, iso2_from_name
 
 USER_AGENT = "CyberPulse student project (local demo)"
 TIMEOUT = 30
@@ -46,8 +46,42 @@ CYBER_WORDS = re.compile(
 )
 
 
+# Headlines that mention a cyber attack only to say it wasn't one, like
+# "Microsoft outage ... says no evidence of cyberattack".
+NOT_AN_ATTACK = re.compile(
+    r"no (?:evidence|sign|signs|indication) (?:of|that) (?:an? |any )?(?:cyber|hack|malicious|attack)|"
+    r"(?:not|wasn'?t|isn'?t|wasn't) (?:caused by )?(?:an? )?(?:cyber ?-?attack|hack)|"
+    r"rules? out (?:an? )?(?:cyber|hack)|ruled out (?:an? )?(?:cyber|hack)",
+    re.IGNORECASE,
+)
+
+# A local paper's story about "a council" or "a hospital" is almost always about its
+# own country. A story about a company (Woolworths, Microsoft) isn't, so for those we
+# never guess the country from the newspaper.
+LOCAL_PLACES = re.compile(
+    r"\b(?:council|councils|hospital|hospitals|school|schools|university|college|police|"
+    r"city|county|shire|municipal|municipality|ministry|government|parliament|"
+    r"airport|water (?:board|utility)|health (?:board|service|department)|nhs)\b",
+    re.IGNORECASE,
+)
+
+
 def is_cyber_story(title: str) -> bool:
-    return bool(CYBER_WORDS.search(title or ""))
+    return bool(CYBER_WORDS.search(title or "")) and not NOT_AN_ATTACK.search(title or "")
+
+
+def still_belongs(incident: dict) -> bool:
+    """Would today's rules still put this saved story in this country?
+    Used once at start-up to clear out stories older rules placed wrongly."""
+    if incident["kind"] != "news":
+        return True
+    title = incident["title"]
+    if not is_cyber_story(title):
+        return False
+    countries = find_victim_countries(title) or find_victim_countries((incident.get("site_summary") or "")[:400])
+    if countries:
+        return incident["country"] in countries
+    return bool(LOCAL_PLACES.search(title))
 
 
 def make_id(*parts: str) -> str:
@@ -85,10 +119,11 @@ def parse_gdelt(data: dict) -> list[dict]:
     for story in stories.values():
         article, title = story["article"], story["title"]
 
-        # Which country is this about? First the countries in the headline,
-        # otherwise the country of the newspaper that published it.
-        countries = find_countries(title)
-        if not countries:
+        # Which country is this about? The countries in the headline (not the attacker's).
+        # Only for a local organisation (a council, a hospital) do we fall back to the
+        # newspaper's own country.
+        countries = find_victim_countries(title)
+        if not countries and LOCAL_PLACES.search(title):
             fallback = iso2_from_name(article.get("sourcecountry", ""))
             countries = {fallback} if fallback else set()
 
@@ -135,6 +170,9 @@ def fetch_gdelt(timespan: str = "30min", start: datetime | None = None, end: dat
     response = get_politely(GDELT_URL, params)
     if not response.text.strip():
         return []  # GDELT sends an empty reply when nothing matched
+    if not response.text.lstrip().startswith("{"):
+        # When it's overloaded GDELT sometimes answers with a short note instead of news.
+        raise RuntimeError("GDELT is busy and sent a note instead of news; trying again next round")
     return parse_gdelt(response.json())
 
 
@@ -235,8 +273,9 @@ NOT_REALLY_COUNTRIES = {"io", "co", "tv", "me", "ai", "ly", "fm", "am", "cc", "t
 def country_from_website(url: str | None) -> str | None:
     """A newspaper at 'www.news.com.au' is Australian, 'www.rte.ie' is Irish.
 
-    Used only when a headline names no country: a local paper's story about
-    "a council" or "a hospital" is almost always about its own country.
+    Used only when a headline names no country and is about a local organisation:
+    a local paper's story about "a council" or "a hospital" is almost always about its
+    own country.
     """
     ending = urlparse(url or "").netloc.lower().rsplit(".", 1)[-1]
     if ending == "uk":
@@ -312,10 +351,10 @@ def parse_feed(xml_text: str, site_name: str) -> list[dict]:
         if not title or not item["url"] or not is_cyber_story(title):
             continue
 
-        # Which country? The headline first, then the summary, then the newspaper's
-        # web address (.com.au, .co.uk ...).
-        countries = find_countries(title) or find_countries(strip_html(item["summary"])[:400])
-        if not countries:
+        # Which country? The headline first, then the summary, then (only for a local
+        # organisation) the newspaper's web address (.com.au, .co.uk ...).
+        countries = find_victim_countries(title) or find_victim_countries(strip_html(item["summary"])[:400])
+        if not countries and LOCAL_PLACES.search(title):
             home = country_from_website(item["publisher_url"] or item["url"])
             countries = {home} if home else set()
         if not countries:

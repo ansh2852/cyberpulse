@@ -99,6 +99,16 @@ def summarise_recent():
         log.warning("AI summaries failed: %s", error)
 
 
+def tidy_saved_stories():
+    """Remove saved stories that today's rules would place in another country, or
+    that aren't attacks at all (an outage "with no evidence of a cyberattack")."""
+    week_ago = (datetime.now(timezone.utc) - timedelta(days=60)).isoformat()
+    wrong = [i["id"] for i in database.incidents_since(week_ago) if not sources.still_belongs(i)]
+    if wrong:
+        database.delete_incidents(wrong)
+        log.info("Removed %d stories that were in the wrong country or weren't attacks", len(wrong))
+
+
 async def refresh_forever():
     round_number = 0
     while True:
@@ -117,6 +127,7 @@ async def lifespan(app: FastAPI):
         log.info("Loaded sample data (DEMO_DATA=true)")
     else:
         database.clear_sample_data()
+        tidy_saved_stories()
         task = asyncio.create_task(refresh_forever())
     yield
     if task:

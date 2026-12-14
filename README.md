@@ -106,13 +106,15 @@ pytest
      victim's country.
 2. **Clean** (also `sources.py`).
    - Keep only real cyber stories: the headline must contain a cyber word (ransomware, breach, hack, phishing...),
-     so "late attack wins the match" is dropped.
+     so "late attack wins the match" is dropped. A headline that only says something *wasn't* an attack
+     ("outage ... no evidence of cyberattack") is dropped too.
    - Group copies of the same headline from different sites into one story, and count the sites.
-   - Work out the country: from the headline, then the story summary, then the newspaper's web address
-     (a story on `news.com.au` that names no country is about Australia). Stories with no country are skipped.
+   - Work out the country (`countries.py`): the countries the headline names, including "Australian", "UK",
+     "USA" and so on, then the story summary. A country named as the attacker ("China-linked hackers",
+     "Russian state hackers") doesn't count. If no country is named, we use the newspaper's own country only for
+     a local organisation (a council, hospital, school or police force): an Indian paper writing about Woolworths
+     doesn't make it an Indian story. Stories with no country are skipped.
      A story reported by 5 sites is more trustworthy than one reported by 1, and the card shows that.
-   - Tag each story with the countries it names (`countries.py`), including "Australian", "UK", "USA" and so on.
-     If it names none, we use the country of the newspaper.
 3. **Store** (`database.py`). One SQLite file. A story's id is made from its headline and country, so
    saving the same story twice does nothing.
 4. **Score each country** (`scoring.py`). See below.
@@ -139,7 +141,9 @@ Comparing each country with **itself** is what makes it fair: the US always has 
 but a week where New Zealand has three times its usual attack news is a big deal for New Zealand.
 
 Until the app has 2 weeks of history it can't know "normal", so for that first stretch it ranks countries
-against each other, and the country card says it's still learning.
+against each other, and the country card says it's still learning. History starts on the day the app first
+collected news, not at the oldest story it has: a feed can contain a months-old article, and counting from that
+made every country look like it had a quiet "normal" week and a huge jump this week.
 
 ### The attack rating (1 to 5)
 

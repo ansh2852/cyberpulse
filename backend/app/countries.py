@@ -59,6 +59,27 @@ def find_countries(text: str) -> set[str]:
     return found
 
 
+@lru_cache
+def _attacker_pattern() -> re.Pattern:
+    """Countries named as the attacker, not the victim:
+    "China-linked hackers", "Russian state hackers", "North Korean spies"."""
+    names = sorted({n for c in all_countries() for n in [c["name"], *c["aliases"]]
+                    if n not in AMBIGUOUS and len(n) > 3}, key=len, reverse=True)
+    joined = "|".join(re.escape(n) for n in names)
+    return re.compile(
+        rf"\b(?:{joined})(?:-| )(?:linked|backed|sponsored|aligned|nexus|based|affiliated|allied|state)\b"
+        rf"|\b(?:{joined})\s+(?:state(?:-sponsored)?\s+|government\s+|military\s+)?"
+        rf"(?:hackers?|hacking (?:groups?|gangs?|crews?)|spies|spy|threat actors?|cyber ?criminals?|"
+        rf"cyber ?spies|gangs?|apts?|operatives|intelligence)\b",
+        re.IGNORECASE)
+
+
+def find_victim_countries(text: str) -> set[str]:
+    """Countries a cyber story happened in. Countries named only as the attacker
+    ("Chinese hackers", "Russia-linked group") don't count."""
+    return find_countries(_attacker_pattern().sub(" ", text))
+
+
 def remove_countries(text: str) -> str:
     """The text with every country name blanked out (used by the AI summary check,
     so "New Zealand" isn't also counted as an unknown name "Zealand")."""

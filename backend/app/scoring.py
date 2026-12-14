@@ -19,9 +19,12 @@ How it works, step by step:
   6. Countries with fewer than 20 stories and no ransomware claims this week
      get "Not enough data" instead of a score, because quiet isn't proof of safe.
 
-Until the app has collected at least 2 weeks of history it can't know what
+Until the app has been collecting for at least 2 weeks it can't know what
 "normal" is, so for that first stretch it ranks countries against each other
 instead (1 = the busiest country this week) and the app says it is still learning.
+History starts when the app first collected news, not at the oldest story date:
+a feed can hold a months-old article, which doesn't mean we were watching back then.
+With 2 or 3 weeks of history, the normal week is the average of the weeks we have.
 """
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -70,15 +73,20 @@ def _count(incidents: list[dict], start: datetime, end: datetime) -> tuple[Count
     return news, ransom
 
 
-def scores_for_week(incidents: list[dict], week_end: datetime) -> dict[str, dict]:
-    """Scores for the 7 days ending at week_end."""
+def scores_for_week(incidents: list[dict], week_end: datetime,
+                    collecting_since: datetime | None = None) -> dict[str, dict]:
+    """Scores for the 7 days ending at week_end. collecting_since is when the app first
+    collected news (if not given, the oldest story's date is used)."""
     week_start = week_end - timedelta(days=7)
-    normal_start = week_start - timedelta(weeks=NORMAL_WEEKS)
+    if collecting_since is None:
+        collecting_since = min((datetime.fromisoformat(i["published_at"]) for i in incidents), default=week_end)
+    weeks_known = int((week_start - collecting_since) / timedelta(weeks=1))  # full weeks before this one
+    knows_normal = weeks_known >= 2
+    normal_weeks = max(1, min(NORMAL_WEEKS, weeks_known))
+    normal_start = week_start - timedelta(weeks=normal_weeks)
 
     news, ransom = _count(incidents, week_start, week_end)
     old_news, old_ransom = _count(incidents, normal_start, week_start)
-    oldest = min((datetime.fromisoformat(i["published_at"]) for i in incidents), default=week_end)
-    knows_normal = oldest <= week_start - timedelta(weeks=2)
 
     results = {}
     eligible_news, eligible_ransom = {}, {}
@@ -88,14 +96,14 @@ def scores_for_week(incidents: list[dict], week_end: datetime) -> dict[str, dict
         results[code] = {
             "news_this_week": news[code],
             "ransomware_this_week": ransom[code],
-            "news_normal_week": round(old_news[code] / NORMAL_WEEKS, 1),
-            "ransomware_normal_week": round(old_ransom[code] / NORMAL_WEEKS, 1),
+            "news_normal_week": round(old_news[code] / normal_weeks, 1),
+            "ransomware_normal_week": round(old_ransom[code] / normal_weeks, 1),
             "enough_data": enough,
         }
         if enough:
             if knows_normal:
-                eligible_news[code] = surge_to_0_1(news[code], old_news[code] / NORMAL_WEEKS)
-                eligible_ransom[code] = surge_to_0_1(ransom[code], old_ransom[code] / NORMAL_WEEKS)
+                eligible_news[code] = surge_to_0_1(news[code], old_news[code] / normal_weeks)
+                eligible_ransom[code] = surge_to_0_1(ransom[code], old_ransom[code] / normal_weeks)
             else:  # still learning: compare countries with each other
                 eligible_news[code] = news[code]
                 eligible_ransom[code] = ransom[code]
@@ -121,9 +129,11 @@ def country_scores(now: datetime | None = None) -> dict[str, dict]:
     # Enough history for this week, last week, and each one's 4-week normal.
     since = now - timedelta(days=7 * (2 + NORMAL_WEEKS))
     incidents = database.incidents_since(since.isoformat())
+    started = database.collecting_since()
+    started = datetime.fromisoformat(started) if started else now
 
-    this_week = scores_for_week(incidents, now)
-    last_week = scores_for_week(incidents, now - timedelta(days=7))
+    this_week = scores_for_week(incidents, now, started)
+    last_week = scores_for_week(incidents, now - timedelta(days=7), started)
     for code, r in this_week.items():
         before = last_week[code]["score"]
         if r["score"] is None or before is None:

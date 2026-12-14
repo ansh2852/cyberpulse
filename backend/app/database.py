@@ -42,9 +42,10 @@ CREATE TABLE IF NOT EXISTS ai_summaries (
 );
 
 CREATE TABLE IF NOT EXISTS source_status (
-    source       TEXT PRIMARY KEY,
-    last_success TEXT,
-    last_error   TEXT
+    source        TEXT PRIMARY KEY,
+    last_success  TEXT,
+    last_error    TEXT,
+    first_success TEXT   -- when this source first worked: the start of our history
 );
 """
 
@@ -67,6 +68,9 @@ def init_db():
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(incidents)")}
         if "site_summary" not in columns:
             conn.execute("ALTER TABLE incidents ADD COLUMN site_summary TEXT DEFAULT ''")
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(source_status)")}
+        if "first_success" not in columns:
+            conn.execute("ALTER TABLE source_status ADD COLUMN first_success TEXT")
 
 
 def save_incidents(incidents: list[dict]) -> int:
@@ -112,12 +116,30 @@ def oldest_incident_time() -> str | None:
 def mark_source(source: str, success_time: str | None = None, error: str | None = None):
     with connect() as conn:
         conn.execute(
-            """INSERT INTO source_status (source, last_success, last_error) VALUES (?, ?, ?)
+            """INSERT INTO source_status (source, last_success, last_error, first_success) VALUES (?, ?, ?, ?)
                ON CONFLICT(source) DO UPDATE SET
-                 last_success = COALESCE(excluded.last_success, source_status.last_success),
-                 last_error   = excluded.last_error""",
-            (source, success_time, error),
+                 last_success  = COALESCE(excluded.last_success, source_status.last_success),
+                 last_error    = excluded.last_error,
+                 first_success = COALESCE(source_status.first_success, excluded.first_success)""",
+            (source, success_time, error, success_time),
         )
+
+
+def collecting_since() -> str | None:
+    """When the app first collected news. Stories dated earlier (old feed items, a week of
+    catch-up on the first run) don't mean we were watching back then."""
+    with connect() as conn:
+        row = conn.execute("SELECT MIN(first_success) FROM source_status WHERE source != 'sample'").fetchone()
+        return row[0]
+
+
+def delete_incidents(ids: list[str]):
+    with connect() as conn:
+        for start in range(0, len(ids), 500):
+            chunk = ids[start:start + 500]
+            marks = ",".join("?" * len(chunk))
+            conn.execute(f"DELETE FROM incidents WHERE id IN ({marks})", chunk)
+            conn.execute(f"DELETE FROM ai_summaries WHERE incident_id IN ({marks})", chunk)
 
 
 def source_statuses() -> list[dict]:

@@ -140,7 +140,7 @@ GOOGLE_NEWS_SAMPLE = """<rss version="2.0"><channel>
 <pubDate>Mon, 14 Dec 2026 03:04:00 GMT</pubDate>
 <description>&lt;a href="x"&gt;Woolworths takes $180m sales hit&lt;/a&gt;</description>
 <source url="https://www.afr.com">AFR</source></item>
-<item><title>Energy giant hit by second data breach - News.com.au</title>
+<item><title>Local council hit by second data breach - News.com.au</title>
 <link>https://news.google.com/rss/articles/def</link>
 <pubDate>Mon, 14 Dec 2026 00:20:58 GMT</pubDate>
 <source url="https://www.news.com.au">News.com.au</source></item>
@@ -162,14 +162,15 @@ ATOM_SAMPLE = """<feed xmlns="http://www.w3.org/2005/Atom">
 
 def test_google_news_titles_lose_the_publisher_and_credit_it():
     story = parse_feed(GOOGLE_NEWS_SAMPLE, "Google News")[0]
-    assert story["title"] == "Energy giant hit by second data breach"
+    assert story["title"] == "Local council hit by second data breach"
     assert story["source"] == "News.com.au"
     assert story["published_at"].startswith("2026-12-14T00:20")
 
 
 def test_story_naming_no_country_uses_the_newspapers_web_address():
-    # news.com.au is Australian. afr.com could be anywhere, so that story is left out,
-    # and the cricket story isn't about cyber at all.
+    # A council story in news.com.au is Australian. The Woolworths story names no country
+    # and isn't about a local organisation, so it is left out (it could be any country's
+    # Woolworths, written about by any country's paper), and the cricket story isn't cyber.
     stories = parse_feed(GOOGLE_NEWS_SAMPLE, "Google News")
     assert [(s["source"], s["country"]) for s in stories] == [("News.com.au", "AU")]
 
@@ -227,3 +228,40 @@ def test_marketing_words_in_a_claim_are_not_stolen_data():
     details = "group: Scarlettgroup. sector: Healthcare. data size: unknown. improving the health of mothers"
     r = rate_attack(f"March of Dimes {details}", is_ransomware_claim=True)
     assert r["data_taken"] == [] and r["rating"] == 2
+
+
+# ---- placing stories in the right country
+
+from app.countries import find_victim_countries
+from app.sources import is_cyber_story, still_belongs
+
+
+def test_country_of_the_attacker_is_not_where_the_attack_happened():
+    assert find_victim_countries("China-linked hackers compromise Indian government websites") == {"IN"}
+    assert find_victim_countries("Russian state hackers target Ukrainian power grid") == {"UA"}
+    assert find_victim_countries("North Korean hackers steal crypto from South Korean exchange") == {"KR"}
+
+
+def test_story_saying_it_was_not_an_attack_is_left_out():
+    assert not is_cyber_story("Microsoft cloud services disrupted; company says no evidence of cyberattack")
+    assert not is_cyber_story("Airline outage was not a cyber attack, minister says")
+    assert is_cyber_story("Hackers breach airline booking system")
+
+
+def test_company_story_is_not_placed_by_the_newspapers_country():
+    # An Indian paper's story about Woolworths used to land in India.
+    woolies = {"kind": "news", "country": "IN", "title": "From Stolen Data to Empty Shelves: Woolworths Cyberattack Deepens"}
+    council = {"kind": "news", "country": "GB", "title": "Council hit by ransomware, bin collections delayed"}
+    assert not still_belongs(woolies)
+    assert still_belongs(council)
+
+
+def test_history_starts_when_collecting_started_not_at_an_old_story():
+    """An old article in a feed must not make the app think it has months of history:
+    with no real normal week, every country would look like a huge jump."""
+    now = datetime(2026, 12, 13, tzinfo=timezone.utc)
+    old_article = {"kind": "news", "country": "US", "published_at": (now - timedelta(days=90)).isoformat()}
+    this_week = [{"kind": "news", "country": "IN", "published_at": (now - timedelta(days=1)).isoformat()}
+                 for _ in range(25)]
+    result = scoring.scores_for_week([old_article] + this_week, now, collecting_since=now - timedelta(days=2))
+    assert result["IN"]["still_learning"]
