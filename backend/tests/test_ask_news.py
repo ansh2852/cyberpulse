@@ -177,6 +177,26 @@ def test_a_blocked_answer_is_kept_for_the_check_script(db, monkeypatch):
     assert result["answer"] is None and result["raw_answer"].startswith("Ryanair paid a ransom")
 
 
+def test_a_claim_must_be_called_a_claim(db, monkeypatch):
+    # Found on a real run: "Yes, a hotel was attacked [1]" when [1] was only a criminal group's post.
+    fake_model(monkeypatch, "Yes, a computer repair workshop in Freudenstadt was attacked [1].")
+    result = ask_news.ask("Was a computer repair workshop attacked?")
+    assert result["status"] == "not_checked" and result["answer"] is None
+    assert any(p.startswith("claim stated as fact: story [1]") for p in result["problems"])
+
+
+def test_a_claim_that_says_so_is_shown(db, monkeypatch):
+    for reply in ["A criminal group claims it attacked a computer repair workshop in Freudenstadt [1].",
+                  "A computer repair workshop in Freudenstadt was attacked, but this has not been confirmed [1]."]:
+        fake_model(monkeypatch, reply)
+        assert ask_news.ask("Was a computer repair workshop attacked?")["status"] == "answered", reply
+
+
+def test_a_news_report_needs_no_claim_words(db, monkeypatch):
+    fake_model(monkeypatch, "Yes, about 500,000 Ryanair passengers had personal information exposed [1].")
+    assert ask_news.ask("Were Ryanair passengers affected?")["status"] == "answered"
+
+
 def test_the_stories_dont_say_counts_as_not_covered():
     assert ask_news.check_answer("The stories don't mention a ransom.", "src", 1)[0] == "not_covered"
 

@@ -285,7 +285,8 @@ cover that". If Ollama isn't running, you still get the stories that match your 
    strict rules: use only these stories, put the story number after each fact, and reply NOT COVERED if
    they don't answer the question.
 4. **The check.** The same made-up detail check as the summaries, plus: every [number] must point to a real
-   story, and there must be at least one. An answer that fails isn't shown; the matching stories are.
+   story, and there must be at least one. If the answer uses a criminal group's claim, it must say it's a
+   claim or not confirmed. An answer that fails isn't shown; the matching stories are.
 
 **Checking quality:** `python scripts/eval_ask.py` runs 30 fixed questions against 30 real saved stories
 (`scripts/ask_eval/`). Without Ollama it checks the search; with `--answers` it also asks the model and saves

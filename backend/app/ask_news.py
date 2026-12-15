@@ -11,8 +11,9 @@ How it works, step by step:
   3. ask_model()       send the question and the stories, numbered [1] [2]..., to the same local
                        model that writes the summaries. Rules: use only these stories, say which
                        story each fact came from, and reply NOT COVERED if they don't answer it.
-  4. check_answer()    run the same made-up detail check as the summaries, and check that every
-                       [number] points to a real story. An answer that fails is not shown.
+  4. check_answer()    run the same made-up detail check as the summaries, check that every
+                       [number] points to a real story, and that an answer using a criminal
+                       group's claim says it is a claim. An answer that fails is not shown.
   5. Whatever happens, the stories found are shown. If the model is off or its answer fails the
      check, you still get the matching stories, just without a written answer.
 
@@ -73,6 +74,9 @@ NOT_COVERED = re.compile(r"not covered|(stories|they|these)\s+(do not|don't|does
 ANSWER_FIRST_WORDS = frozenset("""yes no about around approximately nearly almost roughly over
 under unknown according""".split())
 CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+# Words that show an answer treats a criminal group's post as a claim, not a fact.
+# "Yes, a hotel was attacked [1]" fails when [1] is a claim; "A group claims it attacked a hotel [1]" passes.
+CLAIM_WORDS = re.compile(r"\bclaim|\bnot (been )?confirmed|\bunconfirmed|\balleg", re.I)
 
 MESSAGES = {
     "answered": None,
@@ -182,8 +186,10 @@ def ask_model(question: str, stories: list[dict]) -> tuple[str, str]:
 
 # ------------------------------------------------------------ 4. checking the answer
 
-def check_answer(answer: str, source: str, story_count: int) -> tuple[str, list[int], list[str]]:
-    """Returns (status, cited story numbers, problems). status is answered, not_covered or not_checked."""
+def check_answer(answer: str, source: str, story_count: int,
+                 claims: frozenset = frozenset()) -> tuple[str, list[int], list[str]]:
+    """Returns (status, cited story numbers, problems). status is answered, not_covered or not_checked.
+    claims: the numbers of the stories that are a criminal group's claim, not a news report."""
     answer = (answer or "").strip()
     if not answer or NOT_COVERED.search(answer):
         return "not_covered", [], []
@@ -197,6 +203,13 @@ def check_answer(answer: str, source: str, story_count: int) -> tuple[str, list[
         problems.append("no sources: the answer doesn't say which story each fact came from")
     problems += [f"source [{n}] doesn't exist" for n in cited if not 1 <= n <= story_count]
     plain = CITATION.sub("", answer)
+    cited_claims = [n for n in cited if n in claims]
+    if cited_claims and not CLAIM_WORDS.search(plain):
+        which = " and ".join(f"[{n}]" for n in cited_claims)
+        problems.append(f"claim stated as fact: story {which} is a criminal group's claim, "
+                        "but the answer doesn't say so" if len(cited_claims) == 1 else
+                        f"claim stated as fact: stories {which} are criminal groups' claims, "
+                        "but the answer doesn't say so")
     problems += summaries.made_up_details(plain, source, first_words=ANSWER_FIRST_WORDS)
     problems += [f"jargon: {w}" for w in summaries.uses_jargon(plain)]
     if summaries.THINKING_ALOUD.match(plain):
@@ -232,7 +245,8 @@ def ask(question: str) -> dict:
     if summaries.ENABLED:
         try:
             raw, source = ask_model(question, stories)
-            status, cited, problems = check_answer(raw, source, len(stories))
+            claims = frozenset(n for n, s in enumerate(stories, start=1) if s["kind"] == "ransomware")
+            status, cited, problems = check_answer(raw, source, len(stories), claims)
             if status == "answered":
                 answer = renumber(raw.strip(), cited)
             elif problems:
