@@ -68,6 +68,10 @@ Reply with the answer only."""
 # An answer that is really "the stories don't say", even if the model didn't use the exact words.
 NOT_COVERED = re.compile(r"not covered|(stories|they|these)\s+(do not|don't|does not|doesn't)\s+"
                          r"(say|mention|answer|cover|include)|no (information|stories?) (about|on)", re.I)
+# Words that often start an answer to a question ("Yes, ...", "About 500,000 ...").
+# Without these, the made-up detail check reads a capitalised "Yes" as an unknown name.
+ANSWER_FIRST_WORDS = frozenset("""yes no about around approximately nearly almost roughly over
+under unknown according""".split())
 CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 
 MESSAGES = {
@@ -193,7 +197,7 @@ def check_answer(answer: str, source: str, story_count: int) -> tuple[str, list[
         problems.append("no sources: the answer doesn't say which story each fact came from")
     problems += [f"source [{n}] doesn't exist" for n in cited if not 1 <= n <= story_count]
     plain = CITATION.sub("", answer)
-    problems += summaries.made_up_details(plain, source)
+    problems += summaries.made_up_details(plain, source, first_words=ANSWER_FIRST_WORDS)
     problems += [f"jargon: {w}" for w in summaries.uses_jargon(plain)]
     if summaries.THINKING_ALOUD.match(plain):
         problems.append("not an answer: the model was thinking aloud")
@@ -214,7 +218,7 @@ def ask(question: str) -> dict:
     """Answer one question. Returns status, answer (or None), a plain message, and the stories:
     sources (the ones the answer used) and other_matches (found, but not used)."""
     question = re.sub(r"\s+", " ", question or "").strip()[:MAX_QUESTION]
-    result = {"question": question, "status": "no_matches", "answer": None, "problems": [],
+    result = {"question": question, "status": "no_matches", "answer": None, "raw_answer": "", "problems": [],
               "sources": [], "other_matches": []}
     try:
         stories = find_stories(question_parts(question))
@@ -224,7 +228,7 @@ def ask(question: str) -> dict:
     if not stories:
         return {**result, "message": MESSAGES["no_matches"]}
 
-    status, cited, problems, answer = "ai_off", [], [], None
+    status, cited, problems, answer, raw = "ai_off", [], [], None, ""
     if summaries.ENABLED:
         try:
             raw, source = ask_model(question, stories)
@@ -240,6 +244,8 @@ def ask(question: str) -> dict:
             status = "not_checked"
 
     used = [stories[n - 1] for n in cited] if status == "answered" else []
-    return {**result, "status": status, "answer": answer, "problems": problems,
+    # raw_answer is what the model wrote, shown or not. Only the check script uses it, so a
+    # person can see what was blocked; the web app never shows it.
+    return {**result, "status": status, "answer": answer, "raw_answer": raw.strip(), "problems": problems,
             "message": MESSAGES[status], "sources": used,
             "other_matches": [s for s in stories if s not in used]}

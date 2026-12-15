@@ -157,6 +157,26 @@ def test_not_covered_is_said_plainly(db, monkeypatch):
     assert [s["id"] for s in result["other_matches"]] == ["ryanair"]  # the closest stories are still shown
 
 
+def test_answers_may_start_with_yes_or_about(db, monkeypatch):
+    # Found on a real run: "Yes, ..." and "About 500,000 ..." were read as made-up names.
+    for reply in ["Yes, about 500,000 Ryanair passengers had personal information exposed [1].",
+                  "About 500,000 Ryanair passengers had personal information exposed [1]."]:
+        fake_model(monkeypatch, reply)
+        assert ask_news.ask("Were Ryanair passengers affected?")["status"] == "answered", reply
+
+
+def test_the_summary_check_itself_is_unchanged():
+    # Only "ask the news" allows these first words. Summaries are checked exactly as before.
+    source = "Headline: Ryanair passengers affected"
+    assert summaries.made_up_details("Yes, Ryanair passengers were affected.", source) == ["name: Yes"]
+
+
+def test_a_blocked_answer_is_kept_for_the_check_script(db, monkeypatch):
+    fake_model(monkeypatch, "Ryanair paid a ransom of 2 million dollars [1].")
+    result = ask_news.ask("What happened to Ryanair?")
+    assert result["answer"] is None and result["raw_answer"].startswith("Ryanair paid a ransom")
+
+
 def test_the_stories_dont_say_counts_as_not_covered():
     assert ask_news.check_answer("The stories don't mention a ransom.", "src", 1)[0] == "not_covered"
 
@@ -204,6 +224,7 @@ def test_ask_route_returns_answer_and_story_cards(db, monkeypatch):
     response = TestClient(main.app).post("/api/ask", json={"question": "What happened to Ryanair?"})
     body = response.json()
     assert response.status_code == 200 and body["status"] == "answered"
+    assert "raw_answer" not in body  # a blocked answer never reaches the app
     assert body["sources"][0]["headline"].startswith("Ryanair data breach")
     assert body["sources"][0]["rating"] >= 1  # full story cards, the same as the rest of the app
 

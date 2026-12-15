@@ -73,14 +73,17 @@ def run(with_answers: bool, out: Path):
                 start = time.time()
                 result = ask_news.ask(q["question"])
                 cited = [s["id"] for s in result["sources"]]
-                row.update(status=result["status"], answer=result["answer"] or "",
+                # The model's own words, also when the check blocked them, so they can be marked too.
+                row.update(status=result["status"], answer=result["raw_answer"],
                            sources=" | ".join(titles[i] for i in cited),
                            problems="; ".join(result["problems"]), seconds=round(time.time() - start, 1),
                            cites_right_story=bool(right & set(cited)))
             rows.append(row)
             print(f"{'ok  ' if search_ok else 'MISS'} {q['question']}")
             if with_answers:
-                print(f"       {row['status']}: {row['answer'] or row['problems'] or ''}")
+                print(f"       {row['status']}: {row['answer']}")
+                if row["problems"]:
+                    print(f"       blocked because: {row['problems']}")
 
     answerable = [r for r in rows if r["answer_is_in_the_stories"]]
     not_there = [r for r in rows if not r["answer_is_in_the_stories"]]
@@ -103,8 +106,8 @@ def run(with_answers: bool, out: Path):
             writer = csv.DictWriter(f, fieldnames=COLUMNS, extrasaction="ignore")
             writer.writeheader()
             writer.writerows(rows)
-        print(f"\nSaved {out.name}. Mark answer_correct_yn (y or n) for every written answer:"
-              "\nis everything it says true to the sources it lists?")
+        print(f"\nSaved {out.name}. Mark answer_correct_yn (y or n) for every written answer, shown or"
+              "\nblocked: is everything it says true to the stories it was given?")
 
 
 if __name__ == "__main__":

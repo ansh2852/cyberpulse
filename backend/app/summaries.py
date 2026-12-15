@@ -175,11 +175,13 @@ def _numbers(text: str) -> set[str]:
     return {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
 
 
-def made_up_details(summary: str, source: str) -> list[str]:
+def made_up_details(summary: str, source: str, first_words: frozenset = frozenset()) -> list[str]:
     """Things in the summary that never appear in the source text.
 
     Checks numbers (including years), countries, months and capitalised names. Each is
     returned as 'kind: value', e.g. 'number: 14' or 'name: Medibank'.
+    first_words: extra words that are fine at the start of a sentence (the summaries use none;
+    "ask the news" adds words like "Yes" and "About" that start answers to questions).
     """
     flags = []
     source_lower = source.lower()
@@ -208,7 +210,7 @@ def made_up_details(summary: str, source: str) -> list[str]:
                     continue
             if not plain[0].isupper() or plain.lower() in MONTHS:
                 continue
-            if position == 0 and plain.lower() in EVERYDAY_WORDS:
+            if position == 0 and (plain.lower() in EVERYDAY_WORDS or plain.lower() in first_words):
                 continue  # just the first word of the sentence
             if plain.lower() in source_words or plain.lower() in source_lower:
                 continue
