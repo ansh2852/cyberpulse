@@ -292,6 +292,22 @@ cover that". If Ollama isn't running, you still get the stories that match your 
 (`scripts/ask_eval/`). Without Ollama it checks the search; with `--answers` it also asks the model and saves
 `ask_check.csv` for a person to mark each written answer as correct or not.
 
+**Results** (30 questions against 30 real stories, `qwen3:4b-instruct` on an RTX 3050 laptop GPU,
+15 December 2026, each answer checked by hand):
+
+| What was measured | Result |
+|---|---|
+| Search found a right story (23 questions the stories can answer) | 21 of 23 |
+| Search found nothing (7 questions the stories can't answer) | 7 of 7 |
+| Written answers shown in the app | 15 |
+| Correct among the ones shown | 13 of 15 (87%) |
+| Blocked by the check | 4: 2 stated a claim as fact, 2 correct ones used "ransomware" |
+| Time per question | about 3.4 seconds |
+
+The 2 wrong answers got a relationship wrong using words that were all in the story, the same weak spot as
+the summaries. The 7 questions the stories can't answer never reached the model, so its "NOT COVERED" rule
+isn't tested yet.
+
 ### No jargon for users
 
 Users see "Data held for ransom", not "ransomware"; "Fake emails or texts", not "phishing";
